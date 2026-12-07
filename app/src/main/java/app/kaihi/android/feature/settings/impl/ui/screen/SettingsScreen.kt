@@ -73,6 +73,9 @@ internal fun SettingsScreen(
         onSubscriptionUserAgentClick = {
             viewModel.processIntent(SettingsContract.Intent.SubscriptionUserAgentRequested)
         },
+        onHwidToggled = { enabled ->
+            viewModel.processIntent(SettingsContract.Intent.SubscriptionHwidToggled(enabled))
+        },
         onSubscriptionUserAgentChanged = { value ->
             viewModel.processIntent(SettingsContract.Intent.SubscriptionUserAgentChanged(value))
         },
@@ -98,6 +101,7 @@ private fun SettingsContent(
     onIpv6Toggled: (Boolean) -> Unit,
     onExcludedAppsClick: () -> Unit,
     onSubscriptionUserAgentClick: () -> Unit,
+    onHwidToggled: (Boolean) -> Unit,
     onSubscriptionUserAgentChanged: (String) -> Unit,
     onSubscriptionUserAgentSave: () -> Unit,
     onSubscriptionUserAgentReset: () -> Unit,
@@ -153,6 +157,8 @@ private fun SettingsContent(
                 SettingsSubscriptionsSection(
                     effectiveUserAgent = state.effectiveSubscriptionUserAgent,
                     onUserAgentClick = onSubscriptionUserAgentClick,
+                    hwidEnabled = state.subscriptionHwidEnabled,
+                    onHwidToggled = onHwidToggled,
                 )
             }
 

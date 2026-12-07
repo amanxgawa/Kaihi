@@ -10,6 +10,7 @@ internal object SettingsContract {
         val ipv6Enabled: Boolean = false,
         val excludedAppsCount: Int = 0,
         val subscriptionUserAgent: String? = null,
+        val subscriptionHwidEnabled: Boolean = true,
         val effectiveSubscriptionUserAgent: String = "",
         val isSubscriptionUserAgentDialogVisible: Boolean = false,
         val subscriptionUserAgentDraft: String = "",
@@ -19,6 +20,7 @@ internal object SettingsContract {
     sealed interface Intent {
         data class AdvancedModeToggled(val enabled: Boolean) : Intent
         data class Ipv6Toggled(val enabled: Boolean) : Intent
+        data class SubscriptionHwidToggled(val enabled: Boolean) : Intent
         data object ExcludedAppsRequested : Intent
         data object SubscriptionUserAgentRequested : Intent
         data class SubscriptionUserAgentChanged(val value: String) : Intent

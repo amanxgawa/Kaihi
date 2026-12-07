@@ -36,11 +36,13 @@ sealed interface XraySubscriptionSource {
         val webPageUrl: String? = null,
         val announce: String? = null,
         val lastUpdatedMillis: Long? = null,
+        val hwid: String? = null,
     ) : XraySubscriptionSource {
         override fun toString(): String =
             "Remote(url=<redacted>, title=$title, userInfo=$userInfo, " +
                 "updateIntervalHours=$updateIntervalHours, supportUrl=$supportUrl, " +
-                "webPageUrl=$webPageUrl, announce=$announce, lastUpdatedMillis=$lastUpdatedMillis)"
+                "webPageUrl=$webPageUrl, announce=$announce, lastUpdatedMillis=$lastUpdatedMillis, " +
+                "hwidPresent=${hwid != null})"
     }
 }
 

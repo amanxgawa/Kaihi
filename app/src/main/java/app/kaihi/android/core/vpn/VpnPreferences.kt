@@ -26,6 +26,11 @@ class VpnPreferences @Inject constructor(
     private val _subscriptionUserAgent = MutableStateFlow(readSubscriptionUserAgent())
     val subscriptionUserAgent: StateFlow<String?> = _subscriptionUserAgent.asStateFlow()
 
+    private val _subscriptionHwidEnabled = MutableStateFlow(
+        !appStorage.getBoolean(StorageDomain.EXPERIENCE, ExperienceKeys.SUBSCRIPTION_HWID_DISABLED),
+    )
+    val subscriptionHwidEnabled: StateFlow<Boolean> = _subscriptionHwidEnabled.asStateFlow()
+
     fun setIpv6Enabled(enabled: Boolean) {
         appStorage.putBoolean(StorageDomain.EXPERIENCE, ExperienceKeys.IPV6_ENABLED, enabled)
         _ipv6Enabled.value = enabled
@@ -55,6 +60,15 @@ class VpnPreferences @Inject constructor(
         }
         _subscriptionUserAgent.value = value
         return true
+    }
+
+    fun setSubscriptionHwidEnabled(enabled: Boolean) {
+        appStorage.putBoolean(
+            StorageDomain.EXPERIENCE,
+            ExperienceKeys.SUBSCRIPTION_HWID_DISABLED,
+            !enabled,
+        )
+        _subscriptionHwidEnabled.value = enabled
     }
 
     private fun readExcludedPackages(): Set<String> = appStorage.getString(

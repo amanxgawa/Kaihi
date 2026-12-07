@@ -6,4 +6,5 @@ object ExperienceKeys {
     const val IPV6_ENABLED = "ipv6_enabled"
     const val EXCLUDED_PACKAGES = "excluded_packages"
     const val SUBSCRIPTION_USER_AGENT = "subscription_user_agent"
+    const val SUBSCRIPTION_HWID_DISABLED = "subscription_hwid_disabled"
 }

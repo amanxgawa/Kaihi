@@ -28,6 +28,8 @@
     <string name="settings_subscription_user_agent_reset">Reset to default</string>
     <string name="settings_subscription_user_agent_cancel">Cancel</string>
     <string name="settings_subscription_user_agent_save">Save</string>
+    <string name="settings_subscription_hwid_title">Send device ID (HWID)</string>
+    <string name="settings_subscription_hwid_description">On by default. Sends a random per-subscription x-hwid header so panels with device limits accept the request. No real device model or OS details are sent.</string>
 
     <string name="settings_danger_zone_title">Danger zone</string>
     <string name="settings_advanced_mode_toggle_title">Advanced mode</string>

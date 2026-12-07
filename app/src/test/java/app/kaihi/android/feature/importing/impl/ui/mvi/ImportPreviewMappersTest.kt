@@ -15,6 +15,7 @@ class ImportPreviewMappersTest {
     fun `cleans titles announcements server names and already added names`() {
         val preview = ImportPreview.Subscription(
             url = "https://sub.example/config",
+            hwid = "0123456789abcdef0123456789abcdef",
             host = "sub.example",
             metadata = SubscriptionMetadata(title = "Bob\u202EVPN", announce = "\u2066hi\u2069"),
             profiles = listOf(profile().copy(name = "x\u202Ey")),

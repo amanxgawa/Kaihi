@@ -108,8 +108,10 @@ Stated because knowing them may change how you use this, not because they are op
   an IPv6 route so IPv6 still cannot bypass the tunnel, and the client's `::/0` blackhole is lifted.
 - **Subscription fetches go outside the VPN.** Importing, opening the dashboard with a stale
   subscription, or manually refreshing sends an HTTPS GET directly from the phone to the provider.
-  The local network and ISP can see the provider's hostname. Kaihi sends no device identifier, so
-  panels that require one (for example, HWID-limited subscriptions) may reject the request.
+  The local network and ISP can see the provider's hostname. Kaihi sends a random per-subscription
+  `x-hwid` header so panels with device limits accept the request without linking subscriptions
+  through a shared identifier. It sends no hardware ID, device model, or OS headers. You can turn
+  off `x-hwid` in advanced mode.
 - **Apps outside VPN bypass the tunnel by design.** Apps selected in Settings send traffic directly
   through the device's normal network connection, where the local network and ISP can see it. The
   choice takes effect on the next connect. Android supplies the on-device list of launchable apps
