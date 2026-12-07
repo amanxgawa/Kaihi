@@ -30,6 +30,8 @@
     <string name="settings_subscription_user_agent_reset">Сбросить по умолчанию</string>
     <string name="settings_subscription_user_agent_cancel">Отмена</string>
     <string name="settings_subscription_user_agent_save">Сохранить</string>
+    <string name="settings_subscription_hwid_title">Отправлять ID устройства (HWID)</string>
+    <string name="settings_subscription_hwid_description">По умолчанию включено. Отправляет случайный заголовок x-hwid для каждой подписки, чтобы панели с лимитом устройств принимали запрос. Модель устройства и версия ОС не отправляются.</string>
 
     <string name="settings_danger_zone_title">Опасная зона</string>
     <string name="settings_advanced_mode_toggle_title">Расширенный режим</string>

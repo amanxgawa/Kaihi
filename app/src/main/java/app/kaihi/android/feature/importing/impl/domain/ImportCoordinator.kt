@@ -13,6 +13,7 @@ import app.kaihi.android.core.vpn.XraySubscriptionSource
 import app.kaihi.android.core.vpn.XraySubscriptionStore
 import app.kaihi.android.core.vpn.XrayVpnProfile
 import app.kaihi.android.core.vpn.classifyImportInput
+import app.kaihi.android.core.vpn.generateSubscriptionHwid
 import app.kaihi.android.core.vpn.hasSameEndpointsAs
 import app.kaihi.android.core.vpn.newXrayId
 import app.kaihi.android.core.vpn.parseShareLink
@@ -43,6 +44,7 @@ internal sealed interface ImportPreview {
     /** An HTTPS subscription, fetched once. */
     data class Subscription(
         val url: String,
+        val hwid: String,
         val host: String,
         val metadata: SubscriptionMetadata,
         override val profiles: List<XrayVpnProfile>,
@@ -123,7 +125,8 @@ internal class ImportCoordinator @Inject constructor(
             return ImportPreparation.AlreadyAdded(existing.name, existing.servers.firstOrNull()?.id)
         }
 
-        val fetched = when (val result = subscriptionFetcher.fetch(url, nowMillis)) {
+        val hwid = generateSubscriptionHwid()
+        val fetched = when (val result = subscriptionFetcher.fetch(url, nowMillis, hwid = hwid)) {
             is SubscriptionFetchResult.Failure -> return ImportPreparation.FetchFailed(result.reason)
             is SubscriptionFetchResult.Success -> result
         }
@@ -148,6 +151,7 @@ internal class ImportCoordinator @Inject constructor(
         return ImportPreparation.Ready(
             ImportPreview.Subscription(
                 url = url,
+                hwid = hwid,
                 host = requireNotNull(URI(url).host),
                 metadata = fetched.metadata,
                 profiles = uniqueProfiles,
@@ -204,6 +208,7 @@ internal class ImportCoordinator @Inject constructor(
             servers = preview.profiles,
             source = XraySubscriptionSource.Remote(
                 url = preview.url,
+                hwid = preview.hwid,
                 title = metadata.title,
                 userInfo = metadata.userInfo,
                 updateIntervalHours = metadata.updateIntervalHours,

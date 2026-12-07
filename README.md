@@ -66,11 +66,14 @@ and reuses the service account.
   the build proceeds (see `downloadLibV2ray` in `app/build.gradle.kts`).
 - **On your phone**, at runtime: an HTTPS GET to the provider when you import a subscription, open
   the dashboard with a stale subscription (24-hour default update interval), or refresh manually.
-  The request goes directly to the provider, outside the VPN, with only `Accept: */*` and a
-  `User-Agent`. Kaihi first asks as `Happ/3.0`, because panels send the Xray JSON format, which
+  The request goes directly to the provider, outside the VPN, with `Accept: */*`, a `User-Agent`,
+  and `x-hwid`: a random 32-character hex value generated per subscription and stored locally.
+  Sending `x-hwid` is on by default; you can turn it off in advanced mode.
+  Kaihi first asks as `Happ/3.0`, because panels send the Xray JSON format, which
   lists more servers, only to clients they recognise; if the answer is not Xray JSON, it asks again as
   `Kaihi/<version>`. A custom `User-Agent` set in advanced mode replaces both. It follows at most
-  three HTTPS redirects and reads at most 1 MiB. No device identifiers or cookies are sent.
+  three HTTPS redirects and reads at most 1 MiB. Kaihi sends no real device identifiers, device
+  model or OS headers (`x-device-os`, `x-ver-os`, `x-device-model`), or cookies.
 
 Supported server distros: Debian/Ubuntu, RHEL/Fedora/Alma/Rocky, Arch, Alpine.
 

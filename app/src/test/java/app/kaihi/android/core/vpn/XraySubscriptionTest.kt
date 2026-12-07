@@ -57,6 +57,7 @@ class XraySubscriptionTest {
                     webPageUrl = "https://panel.example/",
                     announce = "Updated",
                     lastUpdatedMillis = 1_700_000_000_000L,
+                    hwid = "0123456789abcdef0123456789abcdef",
                 ),
             ),
         )
@@ -67,6 +68,26 @@ class XraySubscriptionTest {
         assertEquals(subscriptions, decoded)
         assertTrue(encoded, encoded.contains("\"type\":\"imported\""))
         assertTrue(encoded, encoded.contains("\"type\":\"remote\""))
+    }
+
+    @Test
+    fun `remote source JSON without HWID decodes with null`() {
+        val source = XrayJson.default.decodeFromString(
+            XraySubscriptionSource.serializer(),
+            """{"type":"remote","url":"https://panel.example/sub/SECRETTOKEN"}""",
+        ) as XraySubscriptionSource.Remote
+
+        assertNull(source.hwid)
+    }
+
+    @Test
+    fun `remote source and containing subscription do not reveal HWID`() {
+        val hwid = "0123456789abcdef0123456789abcdef"
+        val source = XraySubscriptionSource.Remote(url = "https://panel.example/sub/SECRETTOKEN", hwid = hwid)
+        val subscription = XraySubscription("remote", "Panel", emptyList(), source)
+
+        assertFalse(source.toString().contains(hwid))
+        assertFalse(subscription.toString().contains(hwid))
     }
 
     @Test

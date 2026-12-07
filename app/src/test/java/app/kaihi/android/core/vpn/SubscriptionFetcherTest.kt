@@ -176,6 +176,58 @@ class SubscriptionFetcherTest {
     }
 
     @Test
+    fun `normal mode sends HWID on Happ and Kaihi fallback with only allowed headers`() = runTest {
+        val transport = FakeHttpTransport(response(200, body = encodedLinks()))
+
+        val result = fetcher(transport).fetch(URL, NOW, HWID)
+
+        assertTrue(result is SubscriptionFetchResult.Success)
+        assertEquals(listOf(HAPP_USER_AGENT, KAIHI_USER_AGENT), transport.requestHeaders.map { it["User-Agent"] })
+        transport.requestHeaders.forEach { headers ->
+            assertEquals(setOf("User-Agent", "Accept", "x-hwid"), headers.keys)
+            assertEquals("*/*", headers["Accept"])
+            assertEquals(HWID, headers["x-hwid"])
+        }
+    }
+
+    @Test
+    fun `advanced mode omits disabled HWID and returning to normal sends it again`() = runTest {
+        val storage = InMemoryAppStorage()
+        val preferences = VpnPreferences(storage).apply { setSubscriptionHwidEnabled(false) }
+        val mode = AppModeRepository(storage).apply { setMode(AppMode.ADVANCED) }
+        val transport = FakeHttpTransport(response(200, body = encodedLinks()))
+        val subscriptionFetcher = SubscriptionFetcher(transport, preferences, mode)
+
+        assertTrue(subscriptionFetcher.fetch(URL, NOW, HWID) is SubscriptionFetchResult.Success)
+        assertEquals(2, transport.requestHeaders.size)
+        transport.requestHeaders.forEach { headers ->
+            assertEquals(setOf("User-Agent", "Accept"), headers.keys)
+        }
+
+        mode.setMode(AppMode.NORMAL)
+
+        assertTrue(subscriptionFetcher.fetch(URL, NOW, HWID) is SubscriptionFetchResult.Success)
+        assertEquals(4, transport.requestHeaders.size)
+        transport.requestHeaders.drop(2).forEach { headers ->
+            assertEquals(setOf("User-Agent", "Accept", "x-hwid"), headers.keys)
+            assertEquals(HWID, headers["x-hwid"])
+        }
+    }
+
+    @Test
+    fun `null or invalid HWID sends only User-Agent and Accept`() = runTest {
+        listOf(null, "bad\r\nInjected: 1").forEach { hwid ->
+            val transport = FakeHttpTransport(response(200, body = encodedLinks()))
+
+            assertTrue(fetcher(transport).fetch(URL, NOW, hwid) is SubscriptionFetchResult.Success)
+            assertEquals(2, transport.requestHeaders.size)
+            transport.requestHeaders.forEach { headers ->
+                assertEquals(setOf("User-Agent", "Accept"), headers.keys)
+            }
+        }
+    }
+
+    @Test
     fun `empty or non-200 Happ responses fall back to Kaihi`() = runTest {
         val encoded = encodedLinks()
         listOf(
@@ -351,6 +403,7 @@ class SubscriptionFetcherTest {
     private companion object {
         const val URL = "https://panel.example/sub/SECRETTOKEN"
         const val NOW = 123L
+        const val HWID = "0123456789abcdef0123456789abcdef"
         const val HAPP_USER_AGENT = "Happ/3.0"
         const val KAIHI_USER_AGENT = "Kaihi/${app.kaihi.android.BuildConfig.VERSION_NAME}"
         const val UUID = "0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b"
