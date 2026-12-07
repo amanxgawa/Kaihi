@@ -18,6 +18,39 @@ import org.junit.Test
 class VpnPreferencesTest {
 
     @Test
+    fun `subscription HWID defaults to enabled when nothing is persisted`() {
+        val preferences = VpnPreferences(InMemoryAppStorage())
+
+        assertTrue(preferences.subscriptionHwidEnabled.value)
+    }
+
+    @Test
+    fun `disabling and re-enabling subscription HWID emits and persists each choice`() = runTest {
+        val storage = InMemoryAppStorage()
+        val preferences = VpnPreferences(storage)
+        val disabledEmissions = async(start = CoroutineStart.UNDISPATCHED) {
+            preferences.subscriptionHwidEnabled.take(2).toList()
+        }
+
+        preferences.setSubscriptionHwidEnabled(false)
+
+        assertEquals(listOf(true, false), disabledEmissions.await())
+        assertFalse(preferences.subscriptionHwidEnabled.value)
+        assertTrue(storage.getBoolean(StorageDomain.EXPERIENCE, "subscription_hwid_disabled"))
+        assertFalse(VpnPreferences(storage).subscriptionHwidEnabled.value)
+
+        val enabledEmissions = async(start = CoroutineStart.UNDISPATCHED) {
+            preferences.subscriptionHwidEnabled.take(2).toList()
+        }
+        preferences.setSubscriptionHwidEnabled(true)
+
+        assertEquals(listOf(false, true), enabledEmissions.await())
+        assertTrue(preferences.subscriptionHwidEnabled.value)
+        assertFalse(storage.getBoolean(StorageDomain.EXPERIENCE, "subscription_hwid_disabled"))
+        assertTrue(VpnPreferences(storage).subscriptionHwidEnabled.value)
+    }
+
+    @Test
     fun `IPv6 defaults to disabled when nothing is persisted`() {
         val preferences = VpnPreferences(InMemoryAppStorage())
 

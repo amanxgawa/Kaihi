@@ -1,5 +1,6 @@
 package app.kaihi.android.feature.dashboard.impl.domain
 
+import app.kaihi.android.core.mode.AppMode
 import app.kaihi.android.core.vpn.SubscriptionFetchFailure
 import app.kaihi.android.core.vpn.SubscriptionFetchResult
 import app.kaihi.android.core.vpn.SubscriptionContent
@@ -37,6 +38,57 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteSubscriptionRefresherTest {
+
+    @Test
+    fun `refresh sends and preserves the existing hwid`() = runTest {
+        val initial = subscription().copy(source = remote().copy(hwid = "existing-HWID=123456"))
+        val store = newStore(listOf(initial))
+        val transport = FakeHttpTransport(FakeHttpTransport.ok(realityLink(UUID_ONE, "node.example", "Server")))
+        val refresher = RemoteSubscriptionRefresher(store, fetcher(transport))
+
+        assertEquals(RemoteSubscriptionRefreshOutcome.Success(1), refresher.refresh(SUBSCRIPTION_ID, NOW))
+
+        assertEquals(
+            listOf("existing-HWID=123456", "existing-HWID=123456"),
+            transport.requestHeaders.map { it["x-hwid"] },
+        )
+        assertEquals("existing-HWID=123456", (store.current().single().source as XraySubscriptionSource.Remote).hwid)
+    }
+
+    @Test
+    fun `refresh generates sends and persists a missing hwid then reuses it`() = runTest {
+        val store = newStore(listOf(subscription()))
+        val transport = FakeHttpTransport(FakeHttpTransport.ok(realityLink(UUID_ONE, "node.example", "Server")))
+        val refresher = RemoteSubscriptionRefresher(store, fetcher(transport))
+
+        assertEquals(RemoteSubscriptionRefreshOutcome.Success(1), refresher.refresh(SUBSCRIPTION_ID, NOW))
+
+        val hwid = requireNotNull((store.current().single().source as XraySubscriptionSource.Remote).hwid)
+        assertTrue(hwid.matches(Regex("[0-9a-f]{32}")))
+        assertEquals(listOf(hwid, hwid), transport.requestHeaders.map { it["x-hwid"] })
+
+        assertEquals(RemoteSubscriptionRefreshOutcome.Success(1), refresher.refresh(SUBSCRIPTION_ID, NOW + 1))
+
+        assertEquals(listOf(hwid, hwid, hwid, hwid), transport.requestHeaders.map { it["x-hwid"] })
+        assertEquals(hwid, (store.current().single().source as XraySubscriptionSource.Remote).hwid)
+    }
+
+    @Test
+    fun `advanced mode with hwid disabled omits the header and preserves the stored hwid`() = runTest {
+        val hwid = "0123456789abcdef0123456789abcdef"
+        val store = newStore(listOf(subscription().copy(source = remote().copy(hwid = hwid))))
+        val transport = FakeHttpTransport(FakeHttpTransport.ok(realityLink(UUID_ONE, "node.example", "Server")))
+        val storage = InMemoryAppStorage()
+        AppModeRepository(storage).setMode(AppMode.ADVANCED)
+        VpnPreferences(storage).setSubscriptionHwidEnabled(false)
+        val refresher = RemoteSubscriptionRefresher(store, fetcher(transport, storage))
+
+        assertEquals(RemoteSubscriptionRefreshOutcome.Success(1), refresher.refresh(SUBSCRIPTION_ID, NOW))
+
+        assertEquals(2, transport.requestHeaders.size)
+        transport.requestHeaders.forEach { assertFalse(it.containsKey("x-hwid")) }
+        assertEquals(hwid, (store.current().single().source as XraySubscriptionSource.Remote).hwid)
+    }
 
     @Test
     fun `matched server keeps id and user choices but takes provider fields`() = runTest {

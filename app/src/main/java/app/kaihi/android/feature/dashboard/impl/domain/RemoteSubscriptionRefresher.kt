@@ -8,7 +8,9 @@ import app.kaihi.android.core.vpn.ShareLinkResult
 import app.kaihi.android.core.vpn.XraySubscriptionSource
 import app.kaihi.android.core.vpn.XraySubscriptionStore
 import app.kaihi.android.core.vpn.XrayVpnProfile
+import app.kaihi.android.core.vpn.generateSubscriptionHwid
 import app.kaihi.android.core.vpn.hasSameEndpointsAs
+import app.kaihi.android.core.vpn.isValidSubscriptionHwid
 import app.kaihi.android.core.vpn.parseShareLink
 import app.kaihi.android.core.vpn.realityFingerprint
 import app.kaihi.android.core.vpn.sharesEndpointWith
@@ -50,8 +52,9 @@ internal class RemoteSubscriptionRefresher @Inject constructor(
                 ?: return RemoteSubscriptionRefreshOutcome.SubscriptionUnavailable
 
             val refreshedAtMillis = nowMillis ?: System.currentTimeMillis()
+            val hwid = source.hwid?.takeIf(::isValidSubscriptionHwid) ?: generateSubscriptionHwid()
             val fetched = try {
-                subscriptionFetcher.fetch(source.url, refreshedAtMillis)
+                subscriptionFetcher.fetch(source.url, refreshedAtMillis, hwid = hwid)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Throwable) {
@@ -80,6 +83,7 @@ internal class RemoteSubscriptionRefresher @Inject constructor(
                 } else {
                     val mergedServers = mergeRefreshedProfiles(parsedProfiles, current.servers)
                     val updatedSource = currentSource.copy(
+                        hwid = currentSource.hwid?.takeIf(::isValidSubscriptionHwid) ?: hwid,
                         title = success.metadata.title,
                         userInfo = success.metadata.userInfo,
                         updateIntervalHours = success.metadata.updateIntervalHours,

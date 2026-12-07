@@ -19,13 +19,17 @@ class SubscriptionFetcher @Inject constructor(
     private val appModeRepository: AppModeRepository,
 ) {
 
-    suspend fun fetch(url: String, nowMillis: Long): SubscriptionFetchResult {
+    suspend fun fetch(
+        url: String,
+        nowMillis: Long,
+        hwid: String? = null,
+    ): SubscriptionFetchResult {
         if (!isAbsoluteWebUrl(url, HTTPS_SCHEME, forbidUserInfo = true)) {
             return SubscriptionFetchResult.Failure(SubscriptionFetchFailure.INSECURE_URL)
         }
 
         return try {
-            withTimeout(FETCH_TIMEOUT_MILLIS) { fetchWithinTimeout(url, nowMillis) }
+            withTimeout(FETCH_TIMEOUT_MILLIS) { fetchWithinTimeout(url, nowMillis, hwid) }
         } catch (_: TimeoutCancellationException) {
             SubscriptionFetchResult.Failure(SubscriptionFetchFailure.TIMEOUT)
         } catch (_: SocketTimeoutException) {
@@ -40,7 +44,16 @@ class SubscriptionFetcher @Inject constructor(
         }
     }
 
-    private suspend fun fetchWithinTimeout(initialUrl: String, nowMillis: Long): SubscriptionFetchResult {
+    private suspend fun fetchWithinTimeout(
+        initialUrl: String,
+        nowMillis: Long,
+        hwid: String?,
+    ): SubscriptionFetchResult {
+        val effectiveHwid = effectiveSubscriptionHwid(
+            hwid,
+            vpnPreferences.subscriptionHwidEnabled.value,
+            appModeRepository.mode.value,
+        )
         val customUserAgent = vpnPreferences.subscriptionUserAgent.value
             ?.takeIf {
                 appModeRepository.mode.value == AppMode.ADVANCED &&
@@ -48,12 +61,12 @@ class SubscriptionFetcher @Inject constructor(
             }
         if (customUserAgent != null) {
             return fetchAttempt {
-                fetchAccepted(initialUrl, customUserAgent, nowMillis)
+                fetchAccepted(initialUrl, customUserAgent, nowMillis, effectiveHwid)
             }
         }
 
         val jsonResult = fetchAttempt {
-            fetchXrayJson(initialUrl, JSON_USER_AGENT, nowMillis)
+            fetchXrayJson(initialUrl, JSON_USER_AGENT, nowMillis, effectiveHwid)
         }
         if (jsonResult is SubscriptionFetchResult.Success ||
             (jsonResult as? SubscriptionFetchResult.Failure)?.reason == SubscriptionFetchFailure.INSECURE_URL
@@ -66,6 +79,7 @@ class SubscriptionFetcher @Inject constructor(
                 initialUrl = initialUrl,
                 userAgent = effectiveSubscriptionUserAgent(null, appModeRepository.mode.value),
                 nowMillis = nowMillis,
+                hwid = effectiveHwid,
             )
         }
     }
@@ -86,8 +100,9 @@ class SubscriptionFetcher @Inject constructor(
         initialUrl: String,
         userAgent: String,
         nowMillis: Long,
+        hwid: String?,
     ): SubscriptionFetchResult {
-        return when (val response = fetchResponse(initialUrl, userAgent)) {
+        return when (val response = fetchResponse(initialUrl, userAgent, hwid)) {
             is HttpResponseResult.Failure -> SubscriptionFetchResult.Failure(response.reason)
             is HttpResponseResult.Success -> {
                 val body = decodeStrictUtf8(response.response.body)
@@ -111,8 +126,9 @@ class SubscriptionFetcher @Inject constructor(
         initialUrl: String,
         userAgent: String,
         nowMillis: Long,
+        hwid: String?,
     ): SubscriptionFetchResult {
-        val response = when (val result = fetchResponse(initialUrl, userAgent)) {
+        val response = when (val result = fetchResponse(initialUrl, userAgent, hwid)) {
             is HttpResponseResult.Failure -> return SubscriptionFetchResult.Failure(result.reason)
             is HttpResponseResult.Success -> result.response
         }
@@ -142,11 +158,12 @@ class SubscriptionFetcher @Inject constructor(
         )
     }
 
-    private suspend fun fetchResponse(initialUrl: String, userAgent: String): HttpResponseResult {
-        val requestHeaders = mapOf(
-            USER_AGENT_HEADER to userAgent,
-            ACCEPT_HEADER to ANY_MEDIA_TYPE,
-        )
+    private suspend fun fetchResponse(initialUrl: String, userAgent: String, hwid: String?): HttpResponseResult {
+        val requestHeaders = buildMap {
+            put(USER_AGENT_HEADER, userAgent)
+            put(ACCEPT_HEADER, ANY_MEDIA_TYPE)
+            if (hwid != null) put(HWID_HEADER, hwid)
+        }
         var currentUrl = initialUrl
         var redirectCount = 0
 
@@ -208,6 +225,7 @@ class SubscriptionFetcher @Inject constructor(
         const val HTTPS_SCHEME = "https"
         const val USER_AGENT_HEADER = "User-Agent"
         const val ACCEPT_HEADER = "Accept"
+        const val HWID_HEADER = "x-hwid"
         const val LOCATION_HEADER = "Location"
         const val CONTENT_TYPE_HEADER = "Content-Type"
         const val ANY_MEDIA_TYPE = "*/*"

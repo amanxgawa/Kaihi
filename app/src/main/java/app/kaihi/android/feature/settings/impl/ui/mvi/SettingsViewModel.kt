@@ -23,6 +23,7 @@ internal class SettingsViewModel @Inject constructor(
         ipv6Enabled = preferences.ipv6Enabled.value,
         excludedAppsCount = preferences.excludedPackages.value.size,
         subscriptionUserAgent = preferences.subscriptionUserAgent.value,
+        subscriptionHwidEnabled = preferences.subscriptionHwidEnabled.value,
         effectiveSubscriptionUserAgent = effectiveSubscriptionUserAgent(
             customValue = preferences.subscriptionUserAgent.value,
             mode = preferences.mode.value,
@@ -55,6 +56,10 @@ internal class SettingsViewModel @Inject constructor(
             .onEach { packages -> reduce { copy(excludedAppsCount = packages.size) } }
             .launchIn(scope)
 
+        preferences.subscriptionHwidEnabled
+            .onEach { enabled -> reduce { copy(subscriptionHwidEnabled = enabled) } }
+            .launchIn(scope)
+
         preferences.subscriptionUserAgent
             .onEach { value ->
                 reduce {
@@ -79,6 +84,7 @@ internal class SettingsViewModel @Inject constructor(
             }
 
             is SettingsContract.Intent.Ipv6Toggled -> preferences.setIpv6Enabled(intent.enabled)
+            is SettingsContract.Intent.SubscriptionHwidToggled -> preferences.setSubscriptionHwidEnabled(intent.enabled)
             SettingsContract.Intent.ExcludedAppsRequested -> sendEffect(SettingsContract.Effect.NavigateToExcludedApps)
             SettingsContract.Intent.SubscriptionUserAgentRequested -> if (state.value.mode == AppMode.ADVANCED) {
                 reduce {

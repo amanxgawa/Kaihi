@@ -36,6 +36,7 @@ import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -389,9 +390,57 @@ class ImportCoordinatorTest {
     }
 
     @Test
-    fun `subscription preview toString hides the url`() {
+    fun `remote import saves the exact hwid sent during prepare`() = runTest {
+        val (coordinator, store, transport) = fixture(
+            fetchResult = SubscriptionFetchResult.Success(
+                content = SubscriptionContent.ShareLinks(listOf(REALITY_RAW_LINK)),
+                metadata = SubscriptionMetadata(),
+                truncated = false,
+            ),
+        )
+
+        val preview = preparePreview(coordinator, SUBSCRIPTION_URL) as ImportPreview.Subscription
+
+        assertTrue(preview.hwid.matches(Regex("[0-9a-f]{32}")))
+        assertEquals(listOf(preview.hwid, preview.hwid), transport.requestHeaders.map { it["x-hwid"] })
+        assertTrue(coordinator.add(preview) is ImportOutcome.Success)
+        val source = store.current().single().source as XraySubscriptionSource.Remote
+        assertEquals(preview.hwid, source.hwid)
+        assertEquals(2, transport.requestHeaders.size)
+    }
+
+    @Test
+    fun `different remote subscriptions receive different hwids`() = runTest {
+        val (coordinator, store, transport) = fixture(
+            fetchResult = SubscriptionFetchResult.Success(
+                content = SubscriptionContent.ShareLinks(listOf(REALITY_RAW_LINK)),
+                metadata = SubscriptionMetadata(),
+                truncated = false,
+            ),
+        )
+
+        val first = preparePreview(coordinator, SUBSCRIPTION_URL) as ImportPreview.Subscription
+        assertTrue(coordinator.add(first) is ImportOutcome.Success)
+        val second = preparePreview(coordinator, "https://other.example/config") as ImportPreview.Subscription
+        assertTrue(coordinator.add(second) is ImportOutcome.Success)
+
+        assertNotEquals(first.hwid, second.hwid)
+        assertTrue(second.hwid.matches(Regex("[0-9a-f]{32}")))
+        assertEquals(
+            listOf(first.hwid, first.hwid, second.hwid, second.hwid),
+            transport.requestHeaders.map { it["x-hwid"] },
+        )
+        assertEquals(
+            listOf(first.hwid, second.hwid),
+            store.current().map { (it.source as XraySubscriptionSource.Remote).hwid },
+        )
+    }
+
+    @Test
+    fun `subscription preview toString hides the url and hwid`() {
         val preview = ImportPreview.Subscription(
             url = "https://sub.example/s/SECRET_TOKEN",
+            hwid = "0123456789abcdef0123456789abcdef",
             host = "sub.example",
             metadata = SubscriptionMetadata(),
             profiles = listOf(parseProfile(REALITY_RAW_LINK)),
@@ -400,6 +449,7 @@ class ImportCoordinatorTest {
         )
 
         assertFalse(preview.toString().contains("SECRET_TOKEN"))
+        assertFalse(preview.toString().contains(preview.hwid))
     }
 
     private suspend fun preparePreview(coordinator: ImportCoordinator, text: String): ImportPreview {
