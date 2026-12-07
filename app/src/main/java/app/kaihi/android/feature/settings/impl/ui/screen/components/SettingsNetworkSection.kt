@@ -24,6 +24,8 @@ import app.kaihi.android.platform.ui.theme.dimens
 internal fun SettingsNetworkSection(
     excludedAppsCount: Int,
     onExcludedAppsClick: () -> Unit,
+    bypassCountryEnabled: Boolean,
+    onBypassCountryToggled: (Boolean) -> Unit,
     ipv6Enabled: Boolean,
     onIpv6Toggled: (Boolean) -> Unit,
     showIpv6: Boolean,
@@ -72,32 +74,56 @@ internal fun SettingsNetworkSection(
             )
         }
 
+        SettingsSwitchRow(
+            title = stringResource(id = R.string.settings_bypass_country_title),
+            description = stringResource(id = R.string.settings_bypass_country_description),
+            checked = bypassCountryEnabled,
+            onCheckedChange = onBypassCountryToggled,
+        )
+
         if (showIpv6) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = ipv6Enabled,
-                        role = Role.Switch,
-                        onValueChange = onIpv6Toggled,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimens.m),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(id = R.string.settings_ipv6_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(id = R.string.settings_ipv6_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = ipv6Enabled, onCheckedChange = null)
-            }
+            SettingsSwitchRow(
+                title = stringResource(id = R.string.settings_ipv6_title),
+                description = stringResource(id = R.string.settings_ipv6_description),
+                checked = ipv6Enabled,
+                onCheckedChange = onIpv6Toggled,
+            )
         }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val dimens = MaterialTheme.dimens
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dimens.m),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

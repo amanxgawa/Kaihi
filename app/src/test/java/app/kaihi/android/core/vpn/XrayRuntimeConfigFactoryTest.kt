@@ -98,6 +98,42 @@ class XrayRuntimeConfigFactoryTest {
     }
 
     @Test
+    fun `disabled country bypass omits direct rules from runtime and all candidates in normal mode`() {
+        assertCountryBypassDisabled(advancedMode = false)
+    }
+
+    @Test
+    fun `disabled country bypass omits direct rules from runtime and all candidates in advanced mode`() {
+        assertCountryBypassDisabled(advancedMode = true)
+    }
+
+    private fun assertCountryBypassDisabled(advancedMode: Boolean) {
+        listOf(XrayFingerprintSetting.Auto(), XrayFingerprintSetting.Fixed(XrayFingerprint.SAFARI)).forEach { fingerprint ->
+            val config = XrayClientConfigFactory.createRuntimeConfig(
+                profile().withRealityFingerprint { fingerprint },
+                TunnelSettings(
+                    advancedMode = advancedMode,
+                    ipv6Enabled = false,
+                    bypassCountryEnabled = false,
+                ),
+            )
+
+            if (!advancedMode || fingerprint is XrayFingerprintSetting.Auto) {
+                assertTrue(config.fingerprintCandidates.isNotEmpty())
+            } else {
+                assertTrue(config.fingerprintCandidates.isEmpty())
+            }
+            (listOf(config.rawJson) + config.fingerprintCandidates.map { it.rawJson }).forEach { rawJson ->
+                val rules = XrayJson.default.parseToJsonElement(rawJson).jsonObject
+                    .getValue("routing").jsonObject.getValue("rules").jsonArray.map { it.jsonObject }
+
+                assertEquals(4, rules.size)
+                assertFalse(rules.any { it["outboundTag"]?.jsonPrimitive?.content == "direct" })
+            }
+        }
+    }
+
+    @Test
     fun `IPv6 enabled runtime config carries its choice and lifts the IPv6 blackhole`() {
         val config = XrayClientConfigFactory.createRuntimeConfig(profile(), settings(ipv6Enabled = true))
         val rules = XrayJson.default.parseToJsonElement(config.rawJson).jsonObject
