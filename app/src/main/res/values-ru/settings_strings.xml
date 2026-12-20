@@ -20,6 +20,8 @@
     <string name="settings_excluded_apps_load_error">Не удалось загрузить приложения. Попробуйте позже.</string>
     <string name="settings_excluded_apps_back">Назад</string>
     <string name="settings_excluded_apps_clear_search">Очистить поиск</string>
+    <string name="settings_bypass_country_title">Обходить VPN для своей страны</string>
+    <string name="settings_bypass_country_description">По умолчанию включено. Локальные сайты и IP в поддерживаемых регионах идут напрямую в обход VPN, чтобы местные сервисы продолжали работать. Применяется при следующем подключении.</string>
     <string name="settings_ipv6_title">Пускать IPv6 через VPN</string>
     <string name="settings_ipv6_description">По умолчанию выключено. Если включено, IPv6-трафик идёт через ваш сервер, а не блокируется. Соединение с двумя стеками DPI распознаёт легче. Применяется при следующем подключении.</string>
 

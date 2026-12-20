@@ -13,12 +13,14 @@ internal class SettingsPreferences @Inject constructor(
 ) {
     val mode: StateFlow<AppMode> get() = appModeRepository.mode
     val ipv6Enabled: StateFlow<Boolean> get() = vpnPreferences.ipv6Enabled
+    val bypassCountryEnabled: StateFlow<Boolean> get() = vpnPreferences.bypassCountryEnabled
     val excludedPackages: StateFlow<Set<String>> get() = vpnPreferences.excludedPackages
     val subscriptionUserAgent: StateFlow<String?> get() = vpnPreferences.subscriptionUserAgent
     val subscriptionHwidEnabled: StateFlow<Boolean> get() = vpnPreferences.subscriptionHwidEnabled
 
     fun setMode(mode: AppMode) = appModeRepository.setMode(mode)
     fun setIpv6Enabled(enabled: Boolean) = vpnPreferences.setIpv6Enabled(enabled)
+    fun setBypassCountryEnabled(enabled: Boolean) = vpnPreferences.setBypassCountryEnabled(enabled)
     fun setExcludedPackages(packages: Set<String>) = vpnPreferences.setExcludedPackages(packages)
     fun setSubscriptionUserAgent(value: String?): Boolean = vpnPreferences.setSubscriptionUserAgent(value)
     fun setSubscriptionHwidEnabled(enabled: Boolean) = vpnPreferences.setSubscriptionHwidEnabled(enabled)

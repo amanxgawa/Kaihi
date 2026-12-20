@@ -9,7 +9,12 @@ import app.kaihi.android.core.vpn.spec.StrategySettingsObject
 internal object XrayRoutingFactory {
     private const val PROXY_BALANCER_TAG = "balancer_proxy"
 
-    fun build(socksInboundTag: String, proxyOutboundTag: String, ipv6Enabled: Boolean): RoutingObject = RoutingObject(
+    fun build(
+        socksInboundTag: String,
+        proxyOutboundTag: String,
+        ipv6Enabled: Boolean,
+        bypassCountryEnabled: Boolean = true,
+    ): RoutingObject = RoutingObject(
         domainStrategy = "IPIfNonMatch",
         rules = listOfNotNull(
             RuleObject(
@@ -37,7 +42,7 @@ internal object XrayRoutingFactory {
             // VPN exit ranges, so proxying them breaks them rather than protecting anything.
             // GeoAssetInstaller stages geosite.dat/geoip.dat into filesDir before Xray starts;
             // tools/geoip-dat/README.md covers the country list.
-            RuleObject(
+            if (!bypassCountryEnabled) null else RuleObject(
                 type = "field",
                 inboundTag = listOf(socksInboundTag),
                 domain = listOf(
@@ -48,7 +53,7 @@ internal object XrayRoutingFactory {
                 ),
                 outboundTag = "direct",
             ),
-            RuleObject(
+            if (!bypassCountryEnabled) null else RuleObject(
                 type = "field",
                 inboundTag = listOf(socksInboundTag),
                 ip = listOf("geoip:ru", "geoip:by", "geoip:ir", "geoip:cn", "geoip:tm"),
