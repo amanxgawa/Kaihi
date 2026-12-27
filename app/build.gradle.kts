@@ -30,7 +30,7 @@ val downloadGeositeDat = tasks.register<DownloadGeositeDatTask>("downloadGeosite
 
 // geoip.dat: IP-based half of the same rules. Vendored at app/src/main/assets/geoip.dat instead of
 // downloaded (tools/geoip-dat/README.md says why), so this only verifies the committed file.
-val geoipDatSha256 = "c8cce77b4d57088431b4eb543b4e06c5581204a7eec4f66b5812f3295c251216"
+val geoipDatSha256 = "0e269748cb11283af67950bcdc2ac930453fb7b38e62f6c9b2c901f4341c1d57"
 val verifyGeoipDat = tasks.register<VerifyGeoipDatTask>("verifyGeoipDat") {
     group = "verification"
     description = "Verifies app/src/main/assets/geoip.dat against the pinned SHA-256"
