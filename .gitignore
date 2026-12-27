@@ -115,9 +115,10 @@ google-services.json
 !/.kotlin/
 /.kotlin/
 
-# Claude Code project instructions (local, not versioned)
+# Local agent project instructions (not versioned)
 .claude/
 CLAUDE.local.md
+GEMINI.md
 
 # Agent run logs and tasks (local, not versioned)
 .agent-logs/
