@@ -124,6 +124,11 @@ GEMINI.md
 .agent-logs/
 .agent-tasks/
 
+# Local design assets and guidelines
+/design/
+/.impeccable/
+/DESIGN.md
+
 # Release signing material (see signingConfigs in app/build.gradle.kts)
 keystore.properties
 
