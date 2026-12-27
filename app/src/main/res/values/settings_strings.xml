@@ -18,6 +18,8 @@
     <string name="settings_excluded_apps_load_error">Could not load apps. Try again later.</string>
     <string name="settings_excluded_apps_back">Back</string>
     <string name="settings_excluded_apps_clear_search">Clear search</string>
+    <string name="settings_bypass_country_title">Bypass my country</string>
+    <string name="settings_bypass_country_description">On by default. Domestic sites and IPs in supported regions go directly instead of through the VPN so local services keep working. Applies on next connect.</string>
     <string name="settings_ipv6_title">Route IPv6 through the VPN</string>
     <string name="settings_ipv6_description">Off by default. When on, IPv6 traffic goes through your server instead of being blocked. A dual-stack connection is easier for DPI to fingerprint. Applies on next connect.</string>
 

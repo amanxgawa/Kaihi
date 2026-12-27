@@ -17,6 +17,7 @@ class TunnelSettingsSource @Inject constructor(
         appModeRepository.mode,
         vpnPreferences.ipv6Enabled,
         vpnPreferences.excludedPackages,
+        vpnPreferences.bypassCountryEnabled,
         ::tunnelSettings,
     )
 
@@ -24,11 +25,18 @@ class TunnelSettingsSource @Inject constructor(
         appModeRepository.mode.value,
         vpnPreferences.ipv6Enabled.value,
         vpnPreferences.excludedPackages.value,
+        vpnPreferences.bypassCountryEnabled.value,
     )
 
-    private fun tunnelSettings(mode: AppMode, ipv6Enabled: Boolean, excludedPackages: Set<String>) = TunnelSettings(
+    private fun tunnelSettings(
+        mode: AppMode,
+        ipv6Enabled: Boolean,
+        excludedPackages: Set<String>,
+        bypassCountryEnabled: Boolean,
+    ) = TunnelSettings(
         advancedMode = mode == AppMode.ADVANCED,
         ipv6Enabled = ipv6Enabled,
         excludedPackages = excludedPackages,
+        bypassCountryEnabled = bypassCountryEnabled,
     )
 }

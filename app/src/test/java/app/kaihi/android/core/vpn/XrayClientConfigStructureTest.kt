@@ -331,6 +331,41 @@ class XrayClientConfigStructureTest {
     }
 
     @Test
+    fun `disabling country bypass keeps exactly DNS IPv6 QUIC and proxy rules in order`() {
+        val rules = config(bypassCountryEnabled = false).routing().getValue("rules").jsonArray
+        val expected = Json.parseToJsonElement(
+            """[
+                {"type":"field","inboundTag":["socks-in"],"port":53,"network":"udp","outboundTag":"dns-out"},
+                {"type":"field","inboundTag":["socks-in"],"ip":["::/0"],"outboundTag":"block"},
+                {"type":"field","inboundTag":["socks-in"],"port":443,"network":"udp","outboundTag":"block"},
+                {"type":"field","inboundTag":["socks-in"],"network":"tcp,udp","balancerTag":"balancer_proxy"}
+            ]""",
+        ).jsonArray
+
+        assertEquals(4, rules.size)
+        assertEquals(expected, rules)
+        assertFalse(rules.any { it.jsonObject.outboundTag() == "direct" })
+    }
+
+    @Test
+    fun `disabling country bypass with IPv6 keeps exactly DNS QUIC and proxy rules in order`() {
+        val rules = config(ipv6Enabled = true, bypassCountryEnabled = false)
+            .routing().getValue("rules").jsonArray
+        val expected = Json.parseToJsonElement(
+            """[
+                {"type":"field","inboundTag":["socks-in"],"port":53,"network":"udp","outboundTag":"dns-out"},
+                {"type":"field","inboundTag":["socks-in"],"port":443,"network":"udp","outboundTag":"block"},
+                {"type":"field","inboundTag":["socks-in"],"network":"tcp,udp","balancerTag":"balancer_proxy"}
+            ]""",
+        ).jsonArray
+
+        assertEquals(3, rules.size)
+        assertEquals(expected, rules)
+        assertFalse(rules.any { it.jsonObject.outboundTag() == "direct" })
+        assertFalse(rules.any { rule -> rule.jsonObject["ip"]?.jsonArray?.any { it.jsonPrimitive.content == "::/0" } == true })
+    }
+
+    @Test
     fun `IPv6 opt-in removes only its blackhole and keeps the catch-all last`() {
         val rules = config(ipv6Enabled = true).routing().getValue("rules").jsonArray.map { it.jsonObject }
 
@@ -499,10 +534,12 @@ class XrayClientConfigStructureTest {
         muxConcurrency: Int = XrayVpnProfile.DEFAULT_MUX_CONCURRENCY,
         fragmentEnabled: Boolean = false,
         ipv6Enabled: Boolean = false,
+        bypassCountryEnabled: Boolean = true,
     ): JsonObject = Json.parseToJsonElement(
         XrayClientConfigFactory.build(
             profile(transport, muxEnabled, muxConcurrency, fragmentEnabled),
             ipv6Enabled,
+            bypassCountryEnabled,
         ).toJson()
     ).jsonObject
 

@@ -20,6 +20,11 @@ class VpnPreferences @Inject constructor(
     )
     val ipv6Enabled: StateFlow<Boolean> = _ipv6Enabled.asStateFlow()
 
+    private val _bypassCountryEnabled = MutableStateFlow(
+        !appStorage.getBoolean(StorageDomain.EXPERIENCE, ExperienceKeys.BYPASS_COUNTRY_DISABLED),
+    )
+    val bypassCountryEnabled: StateFlow<Boolean> = _bypassCountryEnabled.asStateFlow()
+
     private val _excludedPackages = MutableStateFlow(readExcludedPackages())
     val excludedPackages: StateFlow<Set<String>> = _excludedPackages.asStateFlow()
 
@@ -44,6 +49,15 @@ class VpnPreferences @Inject constructor(
             filteredPackages.sorted().joinToString(PACKAGE_SEPARATOR),
         )
         _excludedPackages.value = filteredPackages
+    }
+
+    fun setBypassCountryEnabled(enabled: Boolean) {
+        appStorage.putBoolean(
+            StorageDomain.EXPERIENCE,
+            ExperienceKeys.BYPASS_COUNTRY_DISABLED,
+            !enabled,
+        )
+        _bypassCountryEnabled.value = enabled
     }
 
     fun setSubscriptionUserAgent(value: String?): Boolean {
