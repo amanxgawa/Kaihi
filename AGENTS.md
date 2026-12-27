@@ -116,7 +116,7 @@ module, Screen). Reference test: `AppModeRepositoryTest`.
 - Run `./gradlew regenerateGeoipDat` (maintainer-only, needs Go and network) or
   `./gradlew assembleRelease` (CI's job).
 - Add a mocking library, or call `Dispatchers.IO` / `Dispatchers.Main` in non-composable code.
-- Edit `AGENTS.md`, `CLAUDE.md` or anything under `.claude/`.
+- Edit `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or anything under `.claude/`.
 
 ## Definition of done
 

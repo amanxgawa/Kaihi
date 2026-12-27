@@ -8,6 +8,7 @@ internal object SettingsContract {
     data class State(
         val mode: AppMode = AppMode.NORMAL,
         val ipv6Enabled: Boolean = false,
+        val bypassCountryEnabled: Boolean = true,
         val excludedAppsCount: Int = 0,
         val subscriptionUserAgent: String? = null,
         val subscriptionHwidEnabled: Boolean = true,
@@ -21,6 +22,7 @@ internal object SettingsContract {
         data class AdvancedModeToggled(val enabled: Boolean) : Intent
         data class Ipv6Toggled(val enabled: Boolean) : Intent
         data class SubscriptionHwidToggled(val enabled: Boolean) : Intent
+        data class BypassCountryToggled(val enabled: Boolean) : Intent
         data object ExcludedAppsRequested : Intent
         data object SubscriptionUserAgentRequested : Intent
         data class SubscriptionUserAgentChanged(val value: String) : Intent

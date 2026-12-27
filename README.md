@@ -131,6 +131,9 @@ the NDK installed (SDK Manager), then run the `app` module. Requires `minSdk` 26
 - Settings has an "Apps outside VPN" list in both modes. Apps you select bypass the tunnel on the
   next connect; their traffic goes directly to the local network and ISP. The list stays on your
   device and contains launchable apps returned by Android.
+- Settings has a "Bypass my country" toggle in both modes, on by default. It sends domestic sites
+  and IPs in supported regions directly outside the tunnel so local services keep working. Turning
+  it off sends all traffic through the VPN on the next connect.
 - The local network and ISP can see the hostname of a subscription provider when the phone fetches
   or refreshes that subscription outside the VPN.
 - Subscription URLs are credentials: they are encrypted locally, never logged, and sharing one

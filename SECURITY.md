@@ -116,6 +116,10 @@ Stated because knowing them may change how you use this, not because they are op
   through the device's normal network connection, where the local network and ISP can see it. The
   choice takes effect on the next connect. Android supplies the on-device list of launchable apps
   through a `<queries>` launcher-intent declaration; Kaihi does not request `QUERY_ALL_PACKAGES`.
+- **Domestic traffic in supported regions bypasses the tunnel by default.** Domains and IPs in the
+  bundled domestic geo lists (`ru`, `by`, `ir`, `cn`, `tm`) go directly through the local network and
+  ISP so local services keep working. Turning off "Bypass my country" in Settings routes all traffic
+  through the tunnel on the next connect.
 
 ## A note for users at risk
 
