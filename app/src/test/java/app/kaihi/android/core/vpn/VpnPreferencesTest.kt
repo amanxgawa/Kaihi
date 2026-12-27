@@ -51,6 +51,42 @@ class VpnPreferencesTest {
     }
 
     @Test
+    fun `country bypass defaults to enabled when nothing is persisted`() {
+        val preferences = VpnPreferences(InMemoryAppStorage())
+
+        assertTrue(preferences.bypassCountryEnabled.value)
+    }
+
+    @Test
+    fun `disabling country bypass emits the choice and survives a fresh instance`() = runTest {
+        val storage = InMemoryAppStorage()
+        val preferences = VpnPreferences(storage)
+        val emissions = async(start = CoroutineStart.UNDISPATCHED) {
+            preferences.bypassCountryEnabled.take(2).toList()
+        }
+
+        preferences.setBypassCountryEnabled(false)
+
+        assertFalse(preferences.bypassCountryEnabled.value)
+        assertEquals(listOf(true, false), emissions.await())
+        assertTrue(storage.getBoolean(StorageDomain.EXPERIENCE, ExperienceKeys.BYPASS_COUNTRY_DISABLED))
+        assertFalse(VpnPreferences(storage).bypassCountryEnabled.value)
+    }
+
+    @Test
+    fun `re-enabling country bypass survives a fresh instance`() {
+        val storage = InMemoryAppStorage()
+        val preferences = VpnPreferences(storage)
+
+        preferences.setBypassCountryEnabled(false)
+        preferences.setBypassCountryEnabled(true)
+
+        assertTrue(preferences.bypassCountryEnabled.value)
+        assertFalse(storage.getBoolean(StorageDomain.EXPERIENCE, ExperienceKeys.BYPASS_COUNTRY_DISABLED))
+        assertTrue(VpnPreferences(storage).bypassCountryEnabled.value)
+    }
+
+    @Test
     fun `IPv6 defaults to disabled when nothing is persisted`() {
         val preferences = VpnPreferences(InMemoryAppStorage())
 

@@ -21,6 +21,7 @@ internal class SettingsViewModel @Inject constructor(
     SettingsContract.State(
         mode = preferences.mode.value,
         ipv6Enabled = preferences.ipv6Enabled.value,
+        bypassCountryEnabled = preferences.bypassCountryEnabled.value,
         excludedAppsCount = preferences.excludedPackages.value.size,
         subscriptionUserAgent = preferences.subscriptionUserAgent.value,
         subscriptionHwidEnabled = preferences.subscriptionHwidEnabled.value,
@@ -50,6 +51,10 @@ internal class SettingsViewModel @Inject constructor(
 
         preferences.ipv6Enabled
             .onEach { enabled -> reduce { copy(ipv6Enabled = enabled) } }
+            .launchIn(scope)
+
+        preferences.bypassCountryEnabled
+            .onEach { enabled -> reduce { copy(bypassCountryEnabled = enabled) } }
             .launchIn(scope)
 
         preferences.excludedPackages
@@ -85,6 +90,7 @@ internal class SettingsViewModel @Inject constructor(
 
             is SettingsContract.Intent.Ipv6Toggled -> preferences.setIpv6Enabled(intent.enabled)
             is SettingsContract.Intent.SubscriptionHwidToggled -> preferences.setSubscriptionHwidEnabled(intent.enabled)
+            is SettingsContract.Intent.BypassCountryToggled -> preferences.setBypassCountryEnabled(intent.enabled)
             SettingsContract.Intent.ExcludedAppsRequested -> sendEffect(SettingsContract.Effect.NavigateToExcludedApps)
             SettingsContract.Intent.SubscriptionUserAgentRequested -> if (state.value.mode == AppMode.ADVANCED) {
                 reduce {

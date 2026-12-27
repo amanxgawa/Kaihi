@@ -67,6 +67,9 @@ internal fun SettingsScreen(
         onIpv6Toggled = { enabled ->
             viewModel.processIntent(SettingsContract.Intent.Ipv6Toggled(enabled))
         },
+        onBypassCountryToggled = { enabled ->
+            viewModel.processIntent(SettingsContract.Intent.BypassCountryToggled(enabled))
+        },
         onExcludedAppsClick = {
             viewModel.processIntent(SettingsContract.Intent.ExcludedAppsRequested)
         },
@@ -99,6 +102,7 @@ private fun SettingsContent(
     onViewLogsClick: () -> Unit,
     onAdvancedModeToggled: (Boolean) -> Unit,
     onIpv6Toggled: (Boolean) -> Unit,
+    onBypassCountryToggled: (Boolean) -> Unit,
     onExcludedAppsClick: () -> Unit,
     onSubscriptionUserAgentClick: () -> Unit,
     onHwidToggled: (Boolean) -> Unit,
@@ -148,6 +152,8 @@ private fun SettingsContent(
             SettingsNetworkSection(
                 excludedAppsCount = state.excludedAppsCount,
                 onExcludedAppsClick = onExcludedAppsClick,
+                bypassCountryEnabled = state.bypassCountryEnabled,
+                onBypassCountryToggled = onBypassCountryToggled,
                 ipv6Enabled = state.ipv6Enabled,
                 onIpv6Toggled = onIpv6Toggled,
                 showIpv6 = advancedModeEnabled,

@@ -40,6 +40,26 @@ class XraySettingsKeyTest {
     }
 
     @Test
+    fun `country bypass changes the key in normal mode`() {
+        assertCountryBypassChangesKey(advancedMode = false)
+    }
+
+    @Test
+    fun `country bypass changes the key in advanced mode`() {
+        assertCountryBypassChangesKey(advancedMode = true)
+    }
+
+    private fun assertCountryBypassChangesKey(advancedMode: Boolean) {
+        val profile = profile()
+        val settings = settings(ipv6Enabled = false, advancedMode = advancedMode)
+
+        assertNotEquals(
+            XrayClientConfigFactory.settingsKey(profile, settings.copy(bypassCountryEnabled = true)),
+            XrayClientConfigFactory.settingsKey(profile, settings.copy(bypassCountryEnabled = false)),
+        )
+    }
+
+    @Test
     fun `auto key ignores last working while fixed keys track the fingerprint`() {
         val profile = profile()
 

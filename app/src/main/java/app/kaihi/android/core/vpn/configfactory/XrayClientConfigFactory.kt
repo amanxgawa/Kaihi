@@ -80,7 +80,14 @@ object XrayClientConfigFactory {
             ?.map { candidate ->
                 FingerprintCandidate(
                     fingerprint = candidate,
-                    rawJson = build(effective.profile, socksCredential, effective.ipv6Enabled, probeUrl, candidate).toJson(),
+                    rawJson = build(
+                        profile = effective.profile,
+                        socksCredential = socksCredential,
+                        ipv6Enabled = effective.ipv6Enabled,
+                        bypassCountryEnabled = effective.bypassCountryEnabled,
+                        probeUrl = probeUrl,
+                        fingerprint = candidate,
+                    ).toJson(),
                 )
             }
             .orEmpty()
@@ -90,6 +97,7 @@ object XrayClientConfigFactory {
                     profile = effective.profile,
                     socksCredential = socksCredential,
                     ipv6Enabled = effective.ipv6Enabled,
+                    bypassCountryEnabled = effective.bypassCountryEnabled,
                     probeUrl = probeUrl,
                     fingerprint = fingerprint ?: XrayFingerprint.FIREFOX,
                 ).toJson(),
@@ -117,6 +125,7 @@ object XrayClientConfigFactory {
             profile = profile,
             socksCredential = PLACEHOLDER_CREDENTIAL,
             ipv6Enabled = effective.ipv6Enabled,
+            bypassCountryEnabled = effective.bypassCountryEnabled,
             probeUrl = ProbeTargets.urlForSettingsKey(),
             fingerprint = fingerprint,
         ).toJson() + if (setting is XrayFingerprintSetting.Auto) "\nfingerprint=auto" else ""
@@ -141,18 +150,29 @@ object XrayClientConfigFactory {
      * The config [createRuntimeConfig] would run, for previewing or testing the generated JSON
      * without threading a throwaway SOCKS credential through.
      */
-    fun build(profile: XrayVpnProfile, ipv6Enabled: Boolean = false): XrayConfig =
-        build(profile, generateSocksCredential(), ipv6Enabled, profile.fingerprintForConfig())
+    fun build(
+        profile: XrayVpnProfile,
+        ipv6Enabled: Boolean = false,
+        bypassCountryEnabled: Boolean = true,
+    ): XrayConfig = build(
+        profile,
+        generateSocksCredential(),
+        ipv6Enabled,
+        bypassCountryEnabled,
+        profile.fingerprintForConfig(),
+    )
 
     private fun build(
         profile: XrayVpnProfile,
         socksCredential: SocksCredential,
         ipv6Enabled: Boolean,
+        bypassCountryEnabled: Boolean,
         fingerprint: XrayFingerprint,
     ): XrayConfig = build(
         profile = profile,
         socksCredential = socksCredential,
         ipv6Enabled = ipv6Enabled,
+        bypassCountryEnabled = bypassCountryEnabled,
         probeUrl = ProbeTargets.urlForWholeSession(),
         fingerprint = fingerprint,
     )
@@ -161,6 +181,7 @@ object XrayClientConfigFactory {
         profile: XrayVpnProfile,
         socksCredential: SocksCredential,
         ipv6Enabled: Boolean,
+        bypassCountryEnabled: Boolean,
         probeUrl: String,
         fingerprint: XrayFingerprint,
     ): XrayConfig {
@@ -193,6 +214,7 @@ object XrayClientConfigFactory {
                 socksInboundTag = SOCKS_IN_TAG,
                 proxyOutboundTag = PROXY_OUTBOUND_TAG,
                 ipv6Enabled = ipv6Enabled,
+                bypassCountryEnabled = bypassCountryEnabled,
             ),
             // Gives xray's own accounting a health signal for the stuck-dial failure mode
             // (XTLS/Xray-core#6590). See XrayHealthWatchdog for the actual detection.
@@ -332,7 +354,12 @@ object XrayClientConfigFactory {
 
     private fun resolve(profile: XrayVpnProfile, settings: TunnelSettings): EffectiveTunnelConfig {
         if (settings.advancedMode) {
-            return EffectiveTunnelConfig(profile, settings.ipv6Enabled, settings.excludedPackages)
+            return EffectiveTunnelConfig(
+                profile = profile,
+                ipv6Enabled = settings.ipv6Enabled,
+                excludedPackages = settings.excludedPackages,
+                bypassCountryEnabled = settings.bypassCountryEnabled,
+            )
         }
 
         val resolvedProfile = profile.withRealityFingerprint { saved ->
@@ -348,6 +375,7 @@ object XrayClientConfigFactory {
             ),
             ipv6Enabled = false,
             excludedPackages = settings.excludedPackages,
+            bypassCountryEnabled = settings.bypassCountryEnabled,
         )
     }
 
@@ -355,5 +383,6 @@ object XrayClientConfigFactory {
         val profile: XrayVpnProfile,
         val ipv6Enabled: Boolean,
         val excludedPackages: Set<String>,
+        val bypassCountryEnabled: Boolean,
     )
 }

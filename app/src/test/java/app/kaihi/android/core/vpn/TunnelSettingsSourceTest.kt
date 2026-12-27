@@ -17,13 +17,13 @@ class TunnelSettingsSourceTest {
 
     @Test
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun `source combines mode IPv6 and excluded apps reactively`() = runTest {
+    fun `source combines mode IPv6 excluded apps and country bypass reactively`() = runTest {
         val storage = InMemoryAppStorage()
         val modeRepository = AppModeRepository(storage)
         val vpnPreferences = VpnPreferences(storage).apply { setIpv6Enabled(true) }
         val source = TunnelSettingsSource(vpnPreferences, modeRepository)
         val emissions = async(start = CoroutineStart.UNDISPATCHED) {
-            source.settings.take(4).toList()
+            source.settings.take(5).toList()
         }
         runCurrent()
 
@@ -32,6 +32,8 @@ class TunnelSettingsSourceTest {
         vpnPreferences.setIpv6Enabled(false)
         runCurrent()
         vpnPreferences.setExcludedPackages(setOf("org.example.bank_app"))
+        runCurrent()
+        vpnPreferences.setBypassCountryEnabled(false)
         runCurrent()
 
         assertEquals(
@@ -44,6 +46,12 @@ class TunnelSettingsSourceTest {
                     ipv6Enabled = false,
                     excludedPackages = setOf("org.example.bank_app"),
                 ),
+                TunnelSettings(
+                    advancedMode = true,
+                    ipv6Enabled = false,
+                    excludedPackages = setOf("org.example.bank_app"),
+                    bypassCountryEnabled = false,
+                ),
             ),
             emissions.await(),
         )
@@ -52,6 +60,7 @@ class TunnelSettingsSourceTest {
                 advancedMode = true,
                 ipv6Enabled = false,
                 excludedPackages = setOf("org.example.bank_app"),
+                bypassCountryEnabled = false,
             ),
             source.current(),
         )

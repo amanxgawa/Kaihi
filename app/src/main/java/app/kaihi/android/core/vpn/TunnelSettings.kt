@@ -5,4 +5,5 @@ data class TunnelSettings(
     val advancedMode: Boolean,
     val ipv6Enabled: Boolean,
     val excludedPackages: Set<String> = emptySet(),
+    val bypassCountryEnabled: Boolean = true,
 )
