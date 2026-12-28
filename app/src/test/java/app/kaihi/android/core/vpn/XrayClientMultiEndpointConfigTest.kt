@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -34,14 +35,16 @@ class XrayClientMultiEndpointConfigTest {
         expected.forEachIndexed { index, (protocol, address, port) ->
             val outbound = outbounds[index]
             assertEquals(protocol, outbound.getValue("protocol").jsonPrimitive.content)
-            val key = if (protocol == "vless") "vnext" else "servers"
-            val server = outbound.getValue("settings").jsonObject.getValue(key).jsonArray.single().jsonObject
-            assertEquals(address, server.getValue("address").jsonPrimitive.content)
-            assertEquals(port, server.getValue("port").jsonPrimitive.content.toInt())
+            val settings = outbound.getValue("settings").jsonObject
+            assertEquals(address, settings.getValue("address").jsonPrimitive.content)
+            assertEquals(port, settings.getValue("port").jsonPrimitive.content.toInt())
+            assertFalse(settings.containsKey("vnext"))
+            assertFalse(settings.containsKey("servers"))
         }
-        val visionUser = outbounds[0].getValue("settings").jsonObject.getValue("vnext").jsonArray
-            .single().jsonObject.getValue("users").jsonArray.single().jsonObject
-        assertEquals("xtls-rprx-vision", visionUser.getValue("flow").jsonPrimitive.content)
+        val visionSettings = outbounds[0].getValue("settings").jsonObject
+        assertEquals("xtls-rprx-vision", visionSettings.getValue("flow").jsonPrimitive.content)
+        assertNull(outbounds[1].getValue("settings").jsonObject["flow"])
+        assertNull(outbounds[2].getValue("settings").jsonObject["flow"])
         val mux = outbounds[0].getValue("mux").jsonObject
         assertEquals("true", mux.getValue("enabled").jsonPrimitive.content)
         assertEquals(-1, mux.getValue("concurrency").jsonPrimitive.content.toInt())
@@ -95,7 +98,7 @@ class XrayClientMultiEndpointConfigTest {
         assertEquals(
             (1..16).map { "nl$it.example.com" },
             proxies.map {
-                it.getValue("settings").jsonObject.getValue("vnext").jsonArray.single().jsonObject
+                it.getValue("settings").jsonObject
                     .getValue("address").jsonPrimitive.content
             },
         )
