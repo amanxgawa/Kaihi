@@ -1,7 +1,9 @@
 package app.kaihi.android.feature.wizard.impl.ui.screen.components
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +27,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,36 +44,31 @@ internal data class RecommendedHoster(
     val regions: String,
     @param:StringRes val descriptionRes: Int,
     val url: String,
-    val monogram: String,
-    val accent: Color,
+    @param:DrawableRes val iconRes: Int,
 )
 
 // URLs are placeholders for the maintainer to replace with live referral links.
-// Monogram icon slots can be swapped for brand vectors.
 internal val RECOMMENDED_HOSTERS = listOf(
     RecommendedHoster(
         name = "Senko Digital",
         regions = "DE · FI · NL",
         descriptionRes = R.string.wizard_hosting_senko_desc,
         url = "https://ref.placeholder.invalid/senko-digital",
-        monogram = "S",
-        accent = Color(0xFFFF8A3D),
+        iconRes = R.drawable.ic_hoster_senko,
     ),
     RecommendedHoster(
         name = "Waicore",
         regions = "EU",
         descriptionRes = R.string.wizard_hosting_waicore_desc,
         url = "https://ref.placeholder.invalid/waicore",
-        monogram = "W",
-        accent = Color(0xFF60A5FA),
+        iconRes = R.drawable.ic_hoster_waicore,
     ),
     RecommendedHoster(
         name = "TakeHost",
         regions = "EU · US",
         descriptionRes = R.string.wizard_hosting_takehost_desc,
         url = "https://ref.placeholder.invalid/takehost",
-        monogram = "T",
-        accent = Color(0xFFA78BFA),
+        iconRes = R.drawable.ic_hoster_takehost,
     ),
 )
 
@@ -168,11 +166,11 @@ private fun RecommendedHosterRow(hoster: RecommendedHoster, onClick: () -> Unit)
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = hoster.monogram,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = hoster.accent,
+                Image(
+                    painter = painterResource(hoster.iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                    contentScale = ContentScale.Fit,
                 )
             }
         }
