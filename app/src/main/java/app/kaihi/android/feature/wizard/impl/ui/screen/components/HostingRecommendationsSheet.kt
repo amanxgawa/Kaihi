@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -44,6 +45,7 @@ import app.kaihi.android.R
 import app.kaihi.android.platform.ui.icons.KaihiIcons
 import app.kaihi.android.platform.ui.theme.JetBrainsMono
 import app.kaihi.android.platform.ui.theme.dimens
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 internal data class RecommendedHoster(
@@ -85,8 +87,16 @@ internal fun HostingRecommendationsSheet(onDismiss: () -> Unit) {
     val dimens = MaterialTheme.dimens
     val uriHandler = LocalUriHandler.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val dismissWithAnimation: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            if (!sheetState.isVisible) {
+                onDismiss()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -114,34 +124,38 @@ internal fun HostingRecommendationsSheet(onDismiss: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = dimens.l, vertical = dimens.l),
+                .padding(start = dimens.l, end = dimens.l, bottom = dimens.l),
             verticalArrangement = Arrangement.spacedBy(dimens.l),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                verticalArrangement = Arrangement.spacedBy(dimens.xs),
             ) {
-                Text(
-                    text = stringResource(R.string.wizard_hosting_sheet_title),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = KaihiIcons.Outlined.Close,
-                        contentDescription = stringResource(R.string.wizard_hosting_sheet_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.wizard_hosting_sheet_title),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    IconButton(onClick = dismissWithAnimation) {
+                        Icon(
+                            imageVector = KaihiIcons.Outlined.Close,
+                            contentDescription = stringResource(R.string.wizard_hosting_sheet_close),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
 
-            Text(
-                text = stringResource(R.string.wizard_hosting_sheet_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                Text(
+                    text = stringResource(R.string.wizard_hosting_sheet_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
