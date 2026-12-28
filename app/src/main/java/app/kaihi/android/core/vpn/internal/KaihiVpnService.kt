@@ -10,7 +10,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
@@ -266,23 +269,69 @@ internal class KaihiVpnService : VpnService() {
             override fun onAvailable(network: Network) {
                 synchronized(this@KaihiVpnService) {
                     if (networkCallback !== this || lastConfig == null) return
-                    setUnderlyingNetworks(arrayOf(network))
+                    val capabilities = connectivityManager.getNetworkCapabilities(network)
+                    if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) != true) return
+                    val preferred = bestUnderlyingNetwork(connectivityManager) ?: network
+                    setUnderlyingNetworks(arrayOf(preferred))
                     recoveryCoordinator.onNetworkAvailable(
                         scope,
-                        network.networkHandle,
+                        preferred.networkHandle,
                         probe = { tunnelProbe.probe(socksEndpoint) },
                         onUnhealthy = ::onHealthDegraded,
                     )
                 }
             }
+
+            override fun onLost(network: Network) {
+                synchronized(this@KaihiVpnService) {
+                    if (networkCallback !== this || lastConfig == null) return
+                    val remaining = bestUnderlyingNetwork(connectivityManager, excluding = network)
+                    setUnderlyingNetworks(remaining?.let { arrayOf(it) })
+                    if (remaining != null) {
+                        recoveryCoordinator.onNetworkAvailable(
+                            scope,
+                            remaining.networkHandle,
+                            probe = { tunnelProbe.probe(socksEndpoint) },
+                            onUnhealthy = ::onHealthDegraded,
+                        )
+                    }
+                }
+            }
         }
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
         networkCallback = callback
-        runCatching { connectivityManager.registerDefaultNetworkCallback(callback) }
+        runCatching { connectivityManager.registerNetworkCallback(request, callback) }
             .onFailure { error ->
                 networkCallback = null
-                Timber.w(error, "Default network callback unavailable")
+                Timber.w(error, "Non-VPN network callback unavailable")
             }
     }
+
+    // Include live networks whose onAvailable callback may still be queued.
+    @Suppress("DEPRECATION")
+    private fun bestUnderlyingNetwork(
+        connectivityManager: ConnectivityManager,
+        excluding: Network? = null,
+    ): Network? = connectivityManager.allNetworks
+        .asSequence()
+        .filterNot { it == excluding }
+        .mapNotNull { candidate ->
+            connectivityManager.getNetworkCapabilities(candidate)?.let { candidate to it }
+        }
+        .filter { (_, capabilities) ->
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        }
+        .maxWithOrNull(
+            compareBy<Pair<Network, NetworkCapabilities>>(
+                { it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) },
+                { it.second.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) },
+                { it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) },
+            ),
+        )?.first
 
     @Synchronized
     private fun unregisterNetworkCallback() {
@@ -363,6 +412,9 @@ internal class KaihiVpnService : VpnService() {
         excludedPackages: List<String>,
     ): ParcelFileDescriptor = checkNotNull(
         Builder()
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false)
+            }
             .addAddress(VpnTunnelDefaults.VPN_ADDRESS, VpnTunnelDefaults.VPN_PREFIX_LENGTH)
             .addRoute("0.0.0.0", 0)
             // By default there is no IPv6 address or route, so apps go straight to IPv4 instead
