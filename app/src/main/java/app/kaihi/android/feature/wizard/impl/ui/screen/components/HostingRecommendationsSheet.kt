@@ -27,6 +27,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -78,10 +85,29 @@ internal fun HostingRecommendationsSheet(onDismiss: () -> Unit) {
     val dimens = MaterialTheme.dimens
     val uriHandler = LocalUriHandler.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.drawWithContent {
+            drawContent()
+            val strokeWidth = 1.dp.toPx()
+            val radius = 28.dp.toPx()
+            // Keep the stroke on the rounded top contour, clear of the bottom edge.
+            clipRect(bottom = radius) {
+                drawRoundRect(
+                    color = outlineColor,
+                    topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
+                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                    cornerRadius = CornerRadius(radius - strokeWidth / 2),
+                    style = Stroke(width = strokeWidth),
+                )
+            }
+        },
         sheetState = sheetState,
+        shape = shape,
+        scrimColor = Color.Black.copy(alpha = 0.65f),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
