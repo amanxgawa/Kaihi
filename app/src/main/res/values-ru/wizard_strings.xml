@@ -5,15 +5,15 @@
     <string name="wizard_step_deployment">Установка</string>
 
     <!-- Strategy Choice Page -->
-    <string name="wizard_strategy_description">Выберите способ установки. Позже сервер можно развернуть заново с другим вариантом.</string>
-
     <string name="wizard_strategy_fast_start_title">Быстрый старт</string>
-    <string name="wizard_strategy_fast_start_desc">С вас сервер. Всё остальное настроится само.</string>
-
-    <!-- Tags -->
-    <!-- Что нужно для варианта, вместо выдуманных времени и сложности. -->
-    <string name="wizard_requirement_fast_start">Сервер с root-доступом по SSH</string>
-    <string name="wizard_tag_recommended">Рекомендуется</string>
+    <string name="wizard_strategy_fast_start_desc">Трафик выглядит как обычное посещение сайтов. Прикрытие и ключи настроятся автоматически.</string>
+    <string name="wizard_strategy_point_https_title">Маскируется под обычный сайт</string>
+    <string name="wizard_strategy_point_https_body">Выглядит как обычное посещение сайта, без признаков VPN.</string>
+    <string name="wizard_strategy_point_clean_title">Ничего лишнего на сервере</string>
+    <string name="wizard_strategy_point_clean_body">Ставится только нужное для VPN — без лишних программ и веб-панелей.</string>
+    <string name="wizard_strategy_point_no_domain_title">Домен не нужен</string>
+    <string name="wizard_strategy_point_no_domain_body">Работает на Ubuntu, Debian, Fedora, Arch и Alpine.</string>
+    <string name="wizard_strategy_future_note">В будущих обновлениях здесь появятся и другие способы — под свой домен и сложные сети.</string>
 
     <!-- Server Data Entry Page -->
     <string name="wizard_server_data_description">Введите адрес вашего сервера и способ подключения к нему.</string>
@@ -28,6 +28,17 @@
     <string name="wizard_server_data_entry">Данные сервера</string>
     <string name="wizard_server_data_fingerprint">Отпечаток SSH-ключа хоста (необязательно, при первом подключении вы его подтвердите)</string>
     <string name="wizard_server_data_short_password_hint">Короткий пароль проще подобрать. Надёжнее — от 12 символов.</string>
+
+    <!-- Hosting recommendations -->
+    <string name="wizard_no_server_title">У меня нет своего сервера</string>
+    <string name="wizard_no_server_subtitle">Проверенные хостинги для старта</string>
+    <string name="wizard_hosting_sheet_title">Где арендовать сервер</string>
+    <string name="wizard_hosting_sheet_close">Закрыть</string>
+    <string name="wizard_hosting_sheet_body">Арендуйте любой зарубежный сервер на Ubuntu или Debian, затем скопируйте IP-адрес и пароль обратно в Kaihi.</string>
+    <string name="wizard_hosting_senko_desc">Быстрые серверы в Европе, оплата картой и криптовалютой</string>
+    <string name="wizard_hosting_waicore_desc">Стабильные серверы в Европе и простой личный кабинет</string>
+    <string name="wizard_hosting_takehost_desc">Недорогие серверы, оплата криптовалютой и быстрый саппорт</string>
+    <string name="wizard_hosting_sheet_disclosure">Ссылки партнёрские — оформление по ним поддерживает разработку Kaihi без доплат для вас. Подойдёт и любой другой хостинг.</string>
 
     <!-- Connection check dialog -->
     <string name="wizard_connection_check_checking">Проверяем подключение к серверу…</string>

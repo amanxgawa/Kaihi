@@ -15,13 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kaihi.android.R
+import app.kaihi.android.core.mode.AppMode
 import app.kaihi.android.feature.wizard.impl.ui.model.WizardStep
 import app.kaihi.android.feature.wizard.impl.ui.model.rememberWizardState
 import app.kaihi.android.feature.wizard.impl.ui.mvi.ConnectionCheckState
 import app.kaihi.android.feature.wizard.impl.ui.mvi.DeploymentPhase
 import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract
 import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract.Intent
-import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract.Intent.SetupStrategyChanged
 import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract.WizardPage
 import app.kaihi.android.feature.wizard.impl.ui.mvi.protectionOutcomeText
 import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardViewModel
@@ -33,7 +33,6 @@ import app.kaihi.android.feature.wizard.impl.ui.screen.pages.ConfirmationPage
 import app.kaihi.android.feature.wizard.impl.ui.screen.pages.DeploymentProgressPage
 import app.kaihi.android.feature.wizard.impl.ui.screen.pages.ServerDataEntryPage
 import app.kaihi.android.feature.wizard.impl.ui.screen.pages.StrategyChoicePage
-import app.kaihi.android.core.mode.AppMode
 import app.kaihi.android.platform.navigation.LocalAppNavigator
 import app.kaihi.android.platform.ui.components.ConfirmDialog
 import app.kaihi.android.platform.ui.components.LoadingDialog
@@ -84,13 +83,7 @@ internal fun WizardScreen(
     val wizardSteps = uiState.pages.map { page ->
         when (page) {
             WizardPage.STRATEGY -> WizardStep(title = UiText.Resource(R.string.wizard_strategy_choice)) {
-                StrategyChoicePage(
-                    onStrategySelected = { strategy ->
-                        viewModel.processIntent(SetupStrategyChanged(strategy))
-                    },
-                    selectedStrategy = uiState.setupStrategy,
-                    isAdvancedMode = uiState.appMode == AppMode.ADVANCED,
-                )
+                StrategyChoicePage(showTechStack = uiState.appMode == AppMode.ADVANCED)
             }
 
             WizardPage.SERVER_DATA -> WizardStep(title = UiText.Resource(R.string.wizard_server_data_entry)) {
