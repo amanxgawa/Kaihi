@@ -154,12 +154,42 @@ class XrayJsonSubscriptionParserTest {
     }
 
     @Test
-    fun `rejects legacy vnext and servers settings as unsupported`() {
-        val vless = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]}]}}"""
-        val trojan = """{"protocol":"trojan","settings":{"servers":[{"address":"t.example.com","port":8443,"password":"p@ssword"}]}}"""
-        val twoServers = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]},{"address":"nl2.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]}]}}"""
+    fun `legacy VLESS vnext parses into the same endpoint as flat settings`() {
+        val legacy = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"}]}]},"streamSettings":{"network":"tcp","security":"reality","realitySettings":{"serverName":"nl.example.org","publicKey":"$K1","shortId":"ab12","fingerprint":"firefox"}}}"""
+        val flat = requireNotNull(parseXrayJsonSubscription(subscription(vlessOutbound()), 0L))
+        val result = requireNotNull(parseXrayJsonSubscription(subscription(legacy), 0L))
 
-        listOf(vless, trojan, twoServers).forEach { outbound ->
+        assertEquals(0, result.unsupported)
+        assertEquals(0, result.invalid)
+        assertEquals(flat.profiles.single().endpoints.single(), result.profiles.single().endpoints.single())
+    }
+
+    @Test
+    fun `legacy Trojan servers parses into the same endpoint as flat settings`() {
+        val server = """{"address":"t.example.com","port":8443,"password":"p@ssword"}"""
+        val streamSettings = """{"network":"ws","wsSettings":{"path":"/ws","headers":{"Host":"cdn.example.com"}},"security":"tls","tlsSettings":{"serverName":"t.example.com"}}"""
+        val flat = """{"protocol":"trojan","settings":$server,"streamSettings":$streamSettings}"""
+        val legacy = """{"protocol":"trojan","settings":{"servers":[$server]},"streamSettings":$streamSettings}"""
+        val expected = requireNotNull(parseXrayJsonSubscription(subscription(flat), 0L))
+        val result = requireNotNull(parseXrayJsonSubscription(subscription(legacy), 0L))
+
+        assertEquals(0, result.unsupported)
+        assertEquals(0, result.invalid)
+        assertEquals(expected.profiles.single().endpoints.single(), result.profiles.single().endpoints.single())
+    }
+
+    @Test
+    fun `rejects multi-server and multi-user legacy settings as unsupported`() {
+        val user = """{"id":"$UUID","encryption":"none"}"""
+        val vlessServer = """{"address":"nl1.example.com","port":443,"users":[$user]}"""
+        val secondVlessServer = """{"address":"nl2.example.com","port":443,"users":[$user]}"""
+        val trojanServer = """{"address":"t.example.com","port":8443,"password":"p@ssword"}"""
+        val secondTrojanServer = """{"address":"t2.example.com","port":8443,"password":"p@ssword"}"""
+        val twoVlessServers = """{"protocol":"vless","settings":{"vnext":[$vlessServer,$secondVlessServer]}}"""
+        val twoUsers = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[$user,$user]}]}}"""
+        val twoTrojanServers = """{"protocol":"trojan","settings":{"servers":[$trojanServer,$secondTrojanServer]}}"""
+
+        listOf(twoVlessServers, twoUsers, twoTrojanServers).forEach { outbound ->
             val result = parseXrayJsonSubscription(subscription(outbound), 0L)!!
 
             assertTrue(result.profiles.isEmpty())
@@ -169,7 +199,24 @@ class XrayJsonSubscriptionParserTest {
     }
 
     @Test
-    fun `rejects legacy keys even alongside valid flat settings for either protocol`() {
+    fun `rejects protocol-mismatched legacy keys as unsupported`() {
+        val server = """{"address":"nl1.example.com","port":443,"id":"$UUID","encryption":"none","password":"p@ssword","users":[{"id":"$UUID","encryption":"none"}]}"""
+        val vless = """{"protocol":"vless","settings":{"vnext":[$server],"servers":[$server]}}"""
+        val trojan = """{"protocol":"trojan","settings":{"vnext":[$server],"servers":[$server]}}"""
+        val vlessWrongKey = """{"protocol":"vless","settings":{"servers":[$server]}}"""
+        val trojanWrongKey = """{"protocol":"trojan","settings":{"vnext":[$server]}}"""
+
+        listOf(vless, trojan, vlessWrongKey, trojanWrongKey).forEach { outbound ->
+            val result = requireNotNull(parseXrayJsonSubscription(subscription(outbound), 0L))
+
+            assertTrue(result.profiles.isEmpty())
+            assertEquals(1, result.unsupported)
+            assertEquals(0, result.invalid)
+        }
+    }
+
+    @Test
+    fun `rejects empty legacy arrays even alongside valid flat settings for either protocol`() {
         val trojan = """{"protocol":"trojan","settings":{"address":"t.example.com","port":8443,"password":"p@ssword"}}"""
         listOf(vlessOutbound(), trojan).forEach { outbound ->
             listOf("vnext", "servers").forEach { legacyKey ->

@@ -92,18 +92,43 @@ private fun parseJsonOutbound(outbound: JsonObject, protocol: XrayProtocol): End
     if (realitySettings?.containsKey("mldsa65Verify") == true) return null
 
     val settings = outbound.objectValue("settings") ?: return null
-    if (settings.containsKey("vnext") || settings.containsKey("servers")) return null
+    val server: JsonObject
+    val credentialOwner: JsonObject
+    when (protocol) {
+        XrayProtocol.VLESS -> when {
+            settings.containsKey("servers") -> return null
+            settings.containsKey("vnext") -> {
+                server = settings.singleObject("vnext") ?: return null
+                credentialOwner = server.singleObject("users") ?: return null
+            }
+            else -> {
+                server = settings
+                credentialOwner = settings
+            }
+        }
+        XrayProtocol.TROJAN -> when {
+            settings.containsKey("vnext") -> return null
+            settings.containsKey("servers") -> {
+                server = settings.singleObject("servers") ?: return null
+                credentialOwner = server
+            }
+            else -> {
+                server = settings
+                credentialOwner = settings
+            }
+        }
+    }
 
     val values = LinkedHashMap<String, String>()
-    val host = settings.string("address") ?: ""
-    val port = settings.integer("port") ?: 0
-    val credential = settings.string(if (protocol == XrayProtocol.VLESS) "id" else "password") ?: ""
+    val host = server.string("address") ?: ""
+    val port = server.integer("port") ?: 0
+    val credential = credentialOwner.string(if (protocol == XrayProtocol.VLESS) "id" else "password") ?: ""
 
     streamSettings?.string("network")?.let { values["type"] = it }
     streamSettings?.string("security")?.let { values["security"] = it }
     if (protocol == XrayProtocol.VLESS) {
-        settings.string("encryption")?.let { values["encryption"] = it }
-        settings.string("flow")?.let { values["flow"] = it }
+        credentialOwner.string("encryption")?.let { values["encryption"] = it }
+        credentialOwner.string("flow")?.let { values["flow"] = it }
     }
 
     when (values["security"]) {
@@ -160,6 +185,11 @@ private fun parseJsonOutbound(outbound: JsonObject, protocol: XrayProtocol): End
 }
 
 private fun JsonObject.objectValue(name: String): JsonObject? = this[name] as? JsonObject
+
+private fun JsonObject.singleObject(name: String): JsonObject? {
+    val array = this[name] as? JsonArray ?: return null
+    return array.singleOrNull() as? JsonObject
+}
 
 private fun JsonObject.string(name: String): String? {
     val primitive = this[name] as? JsonPrimitive ?: return null
