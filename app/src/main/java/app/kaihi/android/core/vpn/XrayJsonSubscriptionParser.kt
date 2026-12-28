@@ -92,26 +92,18 @@ private fun parseJsonOutbound(outbound: JsonObject, protocol: XrayProtocol): End
     if (realitySettings?.containsKey("mldsa65Verify") == true) return null
 
     val settings = outbound.objectValue("settings") ?: return null
-    val server = when (protocol) {
-        XrayProtocol.VLESS -> settings.singleObject("vnext")
-        XrayProtocol.TROJAN -> settings.singleObject("servers")
-    } ?: return null
-    val credentialOwner = if (protocol == XrayProtocol.VLESS) {
-        server.singleObject("users") ?: return null
-    } else {
-        server
-    }
+    if (settings.containsKey("vnext") || settings.containsKey("servers")) return null
 
     val values = LinkedHashMap<String, String>()
-    val host = server.string("address") ?: ""
-    val credential = credentialOwner.string(if (protocol == XrayProtocol.VLESS) "id" else "password") ?: ""
-    val port = server.integer("port") ?: 0
+    val host = settings.string("address") ?: ""
+    val port = settings.integer("port") ?: 0
+    val credential = settings.string(if (protocol == XrayProtocol.VLESS) "id" else "password") ?: ""
 
     streamSettings?.string("network")?.let { values["type"] = it }
     streamSettings?.string("security")?.let { values["security"] = it }
     if (protocol == XrayProtocol.VLESS) {
-        credentialOwner.string("encryption")?.let { values["encryption"] = it }
-        credentialOwner.string("flow")?.let { values["flow"] = it }
+        settings.string("encryption")?.let { values["encryption"] = it }
+        settings.string("flow")?.let { values["flow"] = it }
     }
 
     when (values["security"]) {
@@ -165,12 +157,6 @@ private fun parseJsonOutbound(outbound: JsonObject, protocol: XrayProtocol): End
         port = port,
         values = values,
     )
-}
-
-private fun JsonObject.singleObject(name: String): JsonObject? {
-    val array = this[name] as? JsonArray ?: return null
-    if (array.size != 1) return null
-    return array.singleOrNull() as? JsonObject
 }
 
 private fun JsonObject.objectValue(name: String): JsonObject? = this[name] as? JsonObject

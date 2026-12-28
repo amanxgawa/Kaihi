@@ -287,35 +287,20 @@ data class VlessInboundSettings(
 )
 
 @Serializable
-data class VlessVnextUser(
+data class VlessOutboundSettings(
+    val address: String,
+    val port: Int,
     val id: String,
     val encryption: String,
     val flow: String? = null,
-    val level: Int? = null
-)
-
-@Serializable
-data class VlessVnext(
-    val address: String,
-    val port: Int,
-    val users: List<VlessVnextUser>
-)
-
-@Serializable
-data class VlessOutboundSettings(
-    val vnext: List<VlessVnext>
-)
-
-@Serializable
-data class TrojanServer(
-    val address: String,
-    val port: Int,
-    val password: String,
+    val level: Int? = null,
 )
 
 @Serializable
 data class TrojanOutboundSettings(
-    val servers: List<TrojanServer>,
+    val address: String,
+    val port: Int,
+    val password: String,
 )
 
 fun VlessInboundSettings.toJsonObject(): JsonObject =

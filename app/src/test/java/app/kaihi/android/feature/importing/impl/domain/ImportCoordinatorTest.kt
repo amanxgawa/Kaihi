@@ -537,19 +537,11 @@ class ImportCoordinatorTest {
                         add(buildJsonObject {
                             put("protocol", "vless")
                             putJsonObject("settings") {
-                                putJsonArray("vnext") {
-                                    add(buildJsonObject {
-                                        put("address", endpoint.address)
-                                        put("port", endpoint.port)
-                                        putJsonArray("users") {
-                                            add(buildJsonObject {
-                                                put("id", endpoint.credential)
-                                                put("encryption", "none")
-                                                (transport as? XrayTransport.Raw)?.flow?.let { put("flow", it.wireValue) }
-                                            })
-                                        }
-                                    })
-                                }
+                                put("address", endpoint.address)
+                                put("port", endpoint.port)
+                                put("id", endpoint.credential)
+                                put("encryption", "none")
+                                (transport as? XrayTransport.Raw)?.flow?.let { put("flow", it.wireValue) }
                             }
                             putJsonObject("streamSettings") {
                                 put("network", if (transport is XrayTransport.Raw) "raw" else "xhttp")

@@ -23,10 +23,7 @@ import app.kaihi.android.core.vpn.spec.PolicyObject
 import app.kaihi.android.core.vpn.spec.SniffingObject
 import app.kaihi.android.core.vpn.spec.SystemPolicyObject
 import app.kaihi.android.core.vpn.spec.VlessOutboundSettings
-import app.kaihi.android.core.vpn.spec.VlessVnext
-import app.kaihi.android.core.vpn.spec.VlessVnextUser
 import app.kaihi.android.core.vpn.spec.TrojanOutboundSettings
-import app.kaihi.android.core.vpn.spec.TrojanServer
 import app.kaihi.android.core.vpn.spec.XrayConfig
 import app.kaihi.android.core.vpn.spec.XrayFlow
 import app.kaihi.android.core.vpn.spec.XrayFingerprint
@@ -252,30 +249,18 @@ object XrayClientConfigFactory {
         tag = tag,
         settings = when (endpoint.protocol) {
             XrayProtocol.VLESS -> VlessOutboundSettings(
-                vnext = listOf(
-                    VlessVnext(
-                        address = endpoint.address,
-                        port = endpoint.port,
-                        users = listOf(
-                            // Vision only applies to raw TCP. It silently breaks XHTTP despite
-                            // the TCP handshake succeeding, so it is only set for Raw transport.
-                            VlessVnextUser(
-                                id = endpoint.credential,
-                                encryption = "none",
-                                flow = (endpoint.transport as? XrayTransport.Raw)?.flow?.wireValue,
-                            ),
-                        ),
-                    ),
-                ),
+                address = endpoint.address,
+                port = endpoint.port,
+                id = endpoint.credential,
+                encryption = "none",
+                // Vision only applies to raw TCP. It silently breaks XHTTP despite
+                // the TCP handshake succeeding, so it is only set for Raw transport.
+                flow = (endpoint.transport as? XrayTransport.Raw)?.flow?.wireValue,
             ).toJsonObject()
             XrayProtocol.TROJAN -> TrojanOutboundSettings(
-                servers = listOf(
-                    TrojanServer(
-                        address = endpoint.address,
-                        port = endpoint.port,
-                        password = endpoint.credential,
-                    ),
-                ),
+                address = endpoint.address,
+                port = endpoint.port,
+                password = endpoint.credential,
             ).toJsonObject()
         },
         streamSettings = XrayTransportFactory.streamSettings(

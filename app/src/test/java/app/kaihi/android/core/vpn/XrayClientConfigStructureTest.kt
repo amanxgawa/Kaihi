@@ -27,33 +27,44 @@ import org.junit.Test
 class XrayClientConfigStructureTest {
 
     @Test
-    fun `xhttp transport never carries a flow, because vision breaks it after the handshake`() {
-        val user = firstUser(config(transport = XrayTransport.Xhttp()))
+    fun `VLESS outbound uses flat settings with explicit encryption`() {
+        val settings = proxySettings(config())
 
-        assertNull(user["flow"])
+        assertEquals("proxy.example", settings.getValue("address").jsonPrimitive.content)
+        assertEquals(443, settings.getValue("port").jsonPrimitive.content.toInt())
+        assertEquals("123e4567-e89b-12d3-a456-426614174000", settings.getValue("id").jsonPrimitive.content)
+        assertEquals("none", settings.getValue("encryption").jsonPrimitive.content)
+        assertFalse(settings.containsKey("vnext"))
+    }
+
+    @Test
+    fun `xhttp transport never carries a flow, because vision breaks it after the handshake`() {
+        val settings = proxySettings(config(transport = XrayTransport.Xhttp()))
+
+        assertNull(settings["flow"])
     }
 
     @Test
     fun `raw transport carries the flow it was configured with`() {
-        val user = firstUser(config(transport = XrayTransport.Raw(flow = XrayFlow.VISION)))
+        val settings = proxySettings(config(transport = XrayTransport.Raw(flow = XrayFlow.VISION)))
 
-        assertEquals("xtls-rprx-vision", user.getValue("flow").jsonPrimitive.content)
+        assertEquals("xtls-rprx-vision", settings.getValue("flow").jsonPrimitive.content)
     }
 
     @Test
     fun `raw transport without a flow omits the field entirely`() {
-        assertNull(firstUser(config(transport = XrayTransport.Raw()))["flow"])
+        assertNull(proxySettings(config(transport = XrayTransport.Raw()))["flow"])
     }
 
     @Test
-    fun `Trojan outbound uses password servers and preserves client safeguards`() {
+    fun `Trojan outbound uses flat password settings and preserves client safeguards`() {
         val trojanProfile = profile(transport = XrayTransport.Raw()).copyEndpoints {
             it.copy(protocol = XrayProtocol.TROJAN, credential = "p@ss word")
         }
         val root = Json.parseToJsonElement(XrayClientConfigFactory.build(trojanProfile).toJson()).jsonObject
         val outbound = root.outbound("proxy")
         val expectedSettings = Json.parseToJsonElement(
-            """{"servers":[{"address":"proxy.example","port":443,"password":"p@ss word"}]}""",
+            """{"address":"proxy.example","port":443,"password":"p@ss word"}""",
         ).jsonObject
         val inbounds = root.getValue("inbounds").jsonArray.map { it.jsonObject }
         val socksSettings = inbounds.single().getValue("settings").jsonObject
@@ -62,6 +73,7 @@ class XrayClientConfigStructureTest {
 
         assertEquals("trojan", outbound.getValue("protocol").jsonPrimitive.content)
         assertEquals(expectedSettings, outbound.getValue("settings").jsonObject)
+        assertFalse(outbound.getValue("settings").jsonObject.containsKey("servers"))
         assertEquals("password", socksSettings.getValue("auth").jsonPrimitive.content)
         assertTrue(account.getValue("pass").jsonPrimitive.content.isNotEmpty())
         assertTrue(
@@ -550,9 +562,7 @@ class XrayClientConfigStructureTest {
 
     private fun JsonObject.outboundTag(): String? = this["outboundTag"]?.jsonPrimitive?.content
 
-    private fun firstUser(config: JsonObject): JsonObject =
+    private fun proxySettings(config: JsonObject): JsonObject =
         config.outbound("proxy")
             .getValue("settings").jsonObject
-            .getValue("vnext").jsonArray.single().jsonObject
-            .getValue("users").jsonArray.single().jsonObject
 }

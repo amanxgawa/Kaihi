@@ -54,15 +54,17 @@ class XrayJsonSubscriptionParserTest {
     @Test
     fun `maps Trojan WebSocket and gRPC transport settings`() {
         val trojan = parseXrayJsonSubscription(
-            """[{"outbounds":[{"protocol":"trojan","settings":{"servers":[{"address":"t.example.com","port":8443,"password":"p@ssword"}]},"streamSettings":{"network":"ws","wsSettings":{"path":"/ws","headers":{"Host":"cdn.example.com"}},"security":"tls","tlsSettings":{"serverName":"t.example.com"}}}]}]""",
+            """[{"outbounds":[{"protocol":"trojan","settings":{"address":"t.example.com","port":8443,"password":"p@ssword"},"streamSettings":{"network":"ws","wsSettings":{"path":"/ws","headers":{"Host":"cdn.example.com"}},"security":"tls","tlsSettings":{"serverName":"t.example.com"}}}]}]""",
             0L,
         )!!.profiles.single().endpoints.single()
         assertEquals(XrayProtocol.TROJAN, trojan.protocol)
+        assertEquals("t.example.com", trojan.address)
+        assertEquals(8443, trojan.port)
         assertEquals("p@ssword", trojan.credential)
         assertEquals(XrayTransport.WebSocket("/ws", "cdn.example.com"), trojan.transport)
         assertEquals(XraySecurity.Tls("t.example.com"), trojan.security)
 
-        val grpcOutbound = """{"protocol":"vless","settings":{"vnext":[{"address":"g.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]}]},"streamSettings":{"network":"grpc","grpcSettings":{"serviceName":"svc","multiMode":true},"security":"reality","realitySettings":{"serverName":"cover.example","publicKey":"$K1"}}}"""
+        val grpcOutbound = """{"protocol":"vless","settings":{"address":"g.example.com","port":443,"id":"$UUID","encryption":"none"},"streamSettings":{"network":"grpc","grpcSettings":{"serviceName":"svc","multiMode":true},"security":"reality","realitySettings":{"serverName":"cover.example","publicKey":"$K1"}}}"""
         val grpc = parseXrayJsonSubscription(subscription(grpcOutbound), 0L)!!.profiles.single().endpoints.single()
         assertEquals(XrayTransport.Grpc("svc", true, null), grpc.transport)
         assertTrue(grpc.security is XraySecurity.Reality)
@@ -73,8 +75,8 @@ class XrayJsonSubscriptionParserTest {
         val outbound = """
             {
               "protocol":"vless",
-              "settings":{"vnext":[{"address":"203.0.113.7","port":443,
-                "users":[{"id":"$UUID","encryption":"none","flow":""}]}]},
+              "settings":{"address":"203.0.113.7","port":443,
+                "id":"$UUID","encryption":"none","flow":""},
               "streamSettings":{
                 "network":"grpc",
                 "grpcSettings":{"serviceName":"abcd-efgh-ijkl-m","authority":"","mode":false},
@@ -107,7 +109,7 @@ class XrayJsonSubscriptionParserTest {
 
     @Test
     fun `rejects Trojan password whitespace with the shared share-link validation`() {
-        val body = """[{"outbounds":[{"protocol":"trojan","settings":{"servers":[{"address":"t.example.com","port":8443,"password":"p@ss word"}]}}]}]"""
+        val body = """[{"outbounds":[{"protocol":"trojan","settings":{"address":"t.example.com","port":8443,"password":"p@ss word"}}]}]"""
 
         val result = parseXrayJsonSubscription(body, 0L)!!
 
@@ -137,7 +139,7 @@ class XrayJsonSubscriptionParserTest {
     }
 
     @Test
-    fun `counts string ports malformed hosts and ambiguous server arrays as invalid or unsupported`() {
+    fun `counts string ports and malformed hosts as invalid`() {
         val stringPort = parseXrayJsonSubscription(
             subscription(vlessOutbound(port = "\"443\"")),
             0L,
@@ -149,10 +151,36 @@ class XrayJsonSubscriptionParserTest {
             0L,
         )!!
         assertEquals(1, malformedHost.invalid)
+    }
 
+    @Test
+    fun `rejects legacy vnext and servers settings as unsupported`() {
+        val vless = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]}]}}"""
+        val trojan = """{"protocol":"trojan","settings":{"servers":[{"address":"t.example.com","port":8443,"password":"p@ssword"}]}}"""
         val twoServers = """{"protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]},{"address":"nl2.example.com","port":443,"users":[{"id":"$UUID","encryption":"none"}]}]}}"""
-        val ambiguous = parseXrayJsonSubscription(subscription(twoServers), 0L)!!
-        assertEquals(1, ambiguous.unsupported)
+
+        listOf(vless, trojan, twoServers).forEach { outbound ->
+            val result = parseXrayJsonSubscription(subscription(outbound), 0L)!!
+
+            assertTrue(result.profiles.isEmpty())
+            assertEquals(1, result.unsupported)
+            assertEquals(0, result.invalid)
+        }
+    }
+
+    @Test
+    fun `rejects legacy keys even alongside valid flat settings for either protocol`() {
+        val trojan = """{"protocol":"trojan","settings":{"address":"t.example.com","port":8443,"password":"p@ssword"}}"""
+        listOf(vlessOutbound(), trojan).forEach { outbound ->
+            listOf("vnext", "servers").forEach { legacyKey ->
+                val mixed = outbound.replace("\"settings\":{", "\"settings\":{\"$legacyKey\":[],")
+                val result = parseXrayJsonSubscription(subscription(mixed), 0L)!!
+
+                assertTrue(result.profiles.isEmpty())
+                assertEquals(1, result.unsupported)
+                assertEquals(0, result.invalid)
+            }
+        }
     }
 
     @Test
@@ -212,7 +240,7 @@ class XrayJsonSubscriptionParserTest {
         network: String = "tcp",
         transportSettings: String = "\"tcpSettings\":{}",
         securitySettings: String = "\"security\":\"reality\",\"realitySettings\":{\"serverName\":\"nl.example.org\",\"publicKey\":\"$K1\",\"shortId\":\"ab12\",\"fingerprint\":\"firefox\"}",
-    ): String = """{"protocol":"vless","settings":{"vnext":[{"address":"$address","port":$port,"users":[{"id":"$UUID","encryption":$encryption,"flow":"xtls-rprx-vision"}]}]},"streamSettings":{"network":"$network",$transportSettings,$securitySettings}}"""
+    ): String = """{"protocol":"vless","settings":{"address":"$address","port":$port,"id":"$UUID","encryption":$encryption,"flow":"xtls-rprx-vision"},"streamSettings":{"network":"$network",$transportSettings,$securitySettings}}"""
 
     private companion object {
         const val UUID = "0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b"
@@ -225,10 +253,10 @@ class XrayJsonSubscriptionParserTest {
                 "remarks": "🇳🇱  Нидерланды",
                 "inbounds": [{"tag":"socks","port":10808,"listen":"127.0.0.1","protocol":"socks","settings":{"udp":true,"auth":"noauth"}}],
                 "outbounds": [
-                  {"tag":"proxy-nl","protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"}]}]},
+                  {"tag":"proxy-nl","protocol":"vless","settings":{"address":"nl1.example.com","port":443,"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"},
                    "streamSettings":{"network":"tcp","tcpSettings":{},"security":"reality","realitySettings":{"serverName":"nl.example.org","publicKey":"$K1","shortId":"ab12","fingerprint":"firefox"}},
                    "finalmask":{"tcp":[{"type":"fragment","settings":{"length":"10-20","packets":"tlshello","interval":"10-20"}}]}},
-                  {"tag":"proxy-nl-2","protocol":"vless","settings":{"vnext":[{"address":"nl2.example.com","port":443,"users":[{"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"}]}]},
+                  {"tag":"proxy-nl-2","protocol":"vless","settings":{"address":"nl2.example.com","port":443,"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"},
                    "streamSettings":{"network":"tcp","tcpSettings":{},"security":"reality","realitySettings":{"serverName":"nl.example.org","publicKey":"$K1","shortId":"ab12","fingerprint":"firefox"}}},
                   {"tag":"frag","protocol":"freedom","settings":{},"streamSettings":{"sockopt":{}}},
                   {"tag":"direct","protocol":"freedom"},
@@ -240,14 +268,14 @@ class XrayJsonSubscriptionParserTest {
               {
                 "remarks": "🇳🇱 Нидерланды | ENC",
                 "outbounds": [
-                  {"tag":"proxy-nl","protocol":"vless","settings":{"vnext":[{"address":"nl1.example.com","port":443,"users":[{"id":"$UUID","encryption":"mlkem768x25519plus.native.0rtt.abc","flow":"xtls-rprx-vision"}]}]},
+                  {"tag":"proxy-nl","protocol":"vless","settings":{"address":"nl1.example.com","port":443,"id":"$UUID","encryption":"mlkem768x25519plus.native.0rtt.abc","flow":"xtls-rprx-vision"},
                    "streamSettings":{"network":"tcp","security":"reality","realitySettings":{"serverName":"enc.example.org","publicKey":"$K2","shortId":"ab12","fingerprint":"firefox"}}}
                 ]
               },
               {
                 "remarks": "🇳🇱 Нидерланды | XHTTP",
                 "outbounds": [
-                  {"tag":"proxy-nl","protocol":"vless","settings":{"vnext":[{"address":"nl3.example.com","port":443,"users":[{"id":"$UUID","encryption":"none","flow":""}]}]},
+                  {"tag":"proxy-nl","protocol":"vless","settings":{"address":"nl3.example.com","port":443,"id":"$UUID","encryption":"none","flow":""},
                    "streamSettings":{"network":"xhttp","xhttpSettings":{"mode":"auto","host":"","path":"/"},"security":"reality","realitySettings":{"serverName":"xh.example.org","publicKey":"$K2","shortId":"","fingerprint":"firefox"}}}
                 ]
               }

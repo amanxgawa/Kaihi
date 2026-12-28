@@ -570,8 +570,8 @@ class RemoteSubscriptionRefresherTest {
         const val UUID_THREE = "abcdef01-2345-6789-abcd-ef0123456789"
         const val XRAY_JSON_BODY =
             "[{\"remarks\":\"JSON node\",\"outbounds\":[{" +
-                "\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"node.example\",\"port\":443," +
-                "\"users\":[{\"id\":\"$UUID_ONE\",\"encryption\":\"none\"}]}]}," +
+                "\"protocol\":\"vless\",\"settings\":{\"address\":\"node.example\",\"port\":443," +
+                "\"id\":\"$UUID_ONE\",\"encryption\":\"none\"}," +
                 "\"streamSettings\":{\"network\":\"tcp\",\"tcpSettings\":{},\"security\":\"reality\"," +
                 "\"realitySettings\":{\"serverName\":\"cover.example\",\"publicKey\":\"$PUBLIC_KEY\",\"shortId\":\"0011\"}}}]}]"
     }

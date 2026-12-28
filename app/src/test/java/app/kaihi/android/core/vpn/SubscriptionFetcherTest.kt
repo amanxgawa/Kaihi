@@ -414,7 +414,7 @@ class SubscriptionFetcherTest {
               "remarks":"JSON node",
               "outbounds":[{
                 "protocol":"vless",
-                "settings":{"vnext":[{"address":"node.example","port":443,"users":[{"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"}]}]},
+                "settings":{"address":"node.example","port":443,"id":"$UUID","encryption":"none","flow":"xtls-rprx-vision"},
                 "streamSettings":{"network":"tcp","tcpSettings":{},"security":"reality","realitySettings":{"serverName":"cover.example","publicKey":"$PUBLIC_KEY","shortId":"0011","fingerprint":"firefox"}}
               }]
             }]
