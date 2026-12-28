@@ -22,10 +22,17 @@ import kotlinx.coroutines.launch
 
 @Stable
 @HiltViewModel
-internal class XrayLogsViewModel @Inject constructor(
+internal class XrayLogsViewModel internal constructor(
     private val session: VpnSession,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val snapshotIntervalMillis: Long,
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        session: VpnSession,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ) : this(session, ioDispatcher, SNAPSHOT_INTERVAL_MS)
 
     private val _lines = MutableStateFlow<ImmutableList<String>>(persistentListOf())
     val lines: StateFlow<ImmutableList<String>> = _lines.asStateFlow()
@@ -41,16 +48,18 @@ internal class XrayLogsViewModel @Inject constructor(
             session.logs
                 .map { it.toDisplayLine() }
                 .onEach { line ->
-                    if (buffer.size == MAX_LINES) buffer.removeFirst()
-                    buffer.addLast(line)
+                    synchronized(buffer) {
+                        if (buffer.size == MAX_LINES) buffer.removeFirst()
+                        buffer.addLast(line)
+                    }
                 }
                 // Upstream of conflate, so every line still reaches the buffer and only redundant
                 // snapshots are dropped. xray-core at debug level out-produces anything that can
                 // render it, and rebuilding a 1000-element list per line was most of this screen's cost.
                 .conflate()
                 .collect {
-                    _lines.value = buffer.toImmutableList()
-                    delay(SNAPSHOT_INTERVAL_MS)
+                    _lines.value = synchronized(buffer) { buffer.toImmutableList() }
+                    delay(snapshotIntervalMillis)
                 }
         }
     }

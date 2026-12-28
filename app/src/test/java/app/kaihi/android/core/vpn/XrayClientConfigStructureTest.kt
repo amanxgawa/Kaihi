@@ -162,16 +162,15 @@ class XrayClientConfigStructureTest {
     }
 
     @Test
-    fun `xhttp mux disabled keeps single-connection xmux without mux cool`() {
+    fun `xhttp mux disabled uses default xmux concurrency range without mux cool`() {
         val outbound = config(transport = XrayTransport.Xhttp()).outbound("proxy")
         val xhttp = outbound.getValue("streamSettings").jsonObject.getValue("xhttpSettings").jsonObject
+        val expectedXmux = Json.parseToJsonElement(
+            """{"maxConcurrency":"16-32","hMaxRequestTimes":"600-900","hMaxReusableSecs":"1800-3000"}"""
+        ).jsonObject
 
         assertNull(outbound["mux"])
-        assertEquals(
-            1,
-            xhttp.getValue("extra").jsonObject.getValue("xmux").jsonObject
-                .getValue("maxConcurrency").jsonPrimitive.content.toInt(),
-        )
+        assertEquals(expectedXmux, xhttp.getValue("extra").jsonObject.getValue("xmux").jsonObject)
     }
 
     @Test

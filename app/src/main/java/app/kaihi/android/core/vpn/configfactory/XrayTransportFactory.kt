@@ -21,7 +21,7 @@ object XrayTransportFactory {
         transport: XrayTransport,
         security: XraySecurity,
         fingerprint: XrayFingerprint,
-        xmuxMaxConcurrency: Int,
+        xmuxMaxConcurrency: Int?,
         fragmentEnabled: Boolean,
     ): StreamSettingsObject {
         val streamSettings = when (transport) {
@@ -32,7 +32,7 @@ object XrayTransportFactory {
                     "mode" to transport.mode.wireValue,
                     "extra" to jsonObjectOf(
                         "xmux" to jsonObjectOf(
-                            "maxConcurrency" to xmuxMaxConcurrency,
+                            "maxConcurrency" to (xmuxMaxConcurrency ?: XMUX_DEFAULT_MAX_CONCURRENCY),
                             "hMaxRequestTimes" to XMUX_DEFAULT_MAX_REQUEST_TIMES,
                             "hMaxReusableSecs" to XMUX_DEFAULT_MAX_REUSABLE_SECS,
                         ),
@@ -112,6 +112,8 @@ object XrayTransportFactory {
             realitySettings = reality,
         )
 
+    // Xray's documented xmux default from the XHTTP guide (XTLS/Xray-core discussion #4113).
+    private const val XMUX_DEFAULT_MAX_CONCURRENCY = "16-32"
     // Xray's documented xmux default from the XHTTP guide (XTLS/Xray-core discussion #4113).
     private const val XMUX_DEFAULT_MAX_REQUEST_TIMES = "600-900"
     // Xray's documented xmux default from the XHTTP guide (XTLS/Xray-core discussion #4113).

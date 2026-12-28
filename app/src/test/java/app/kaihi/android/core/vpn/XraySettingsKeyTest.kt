@@ -148,7 +148,7 @@ class XraySettingsKeyTest {
         val originalSettings = settings(ipv6Enabled = false)
         val keyWithoutExclusions = XrayClientConfigFactory.settingsKey(profile, originalSettings)
 
-        assertEquals("30419f82d00bbdab6a05c39024885b1817a6ad9e11914f4a96e809ce13e852b8", keyWithoutExclusions)
+        assertEquals("f0012665c18f0b85d649b36453999c289b5152c9fa2f2444b9f2545913fff17f", keyWithoutExclusions)
         assertEquals(
             keyWithoutExclusions,
             XrayClientConfigFactory.settingsKey(
