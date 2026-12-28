@@ -43,7 +43,7 @@ internal class InstallXrayRuntimeCommand(
     data class ReleaseAsset(val name: String, val sha256: String)
 
     companion object {
-        private const val XRAY_VERSION = "v26.10.31"
+        private const val XRAY_VERSION = "v26.12.22"
 
         // Digests are the upstream release's own published .dgst values (SHA2-256), verified
         // against a locally computed hash of the downloaded asset. Update together with
@@ -51,12 +51,12 @@ internal class InstallXrayRuntimeCommand(
         fun releaseAssetFor(architecture: String): ReleaseAsset = when (architecture) {
             "64" -> ReleaseAsset(
                 name = "Xray-linux-64.zip",
-                sha256 = "e4bd9119f50ae7c41658b1abd0679ae06f98bd864a2907ff33f2f2cf7081b214",
+                sha256 = "70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e",
             )
 
             "arm64-v8a" -> ReleaseAsset(
                 name = "Xray-linux-arm64-v8a.zip",
-                sha256 = "1811c8f1da0c3b6dc707ebaf1c8390e987ba39859a8f0a7aadd8526157f2ec8d",
+                sha256 = "8285bb6947cd549abdee391ec022860bdf1230a410b4fc57bd2ecbedbe9c4bd6",
             )
 
             else -> error("Unsupported server architecture: $architecture")

@@ -3,7 +3,7 @@ import java.util.Properties
 // The task types below live in buildSrc/src/main/kotlin/. Bump procedure: CONTRIBUTING.md.
 
 // xray-core, as a prebuilt gomobile Android library (AndroidLibXrayLite release).
-val libv2rayVersion = "v26.10.31"
+val libv2rayVersion = "v26.12.22"
 // The version is in the filename so a bump always misses the cache; otherwise a stale build/
 // artifact satisfies the task's "already staged" check and is never re-verified.
 val downloadedLibv2rayAarFile = layout.buildDirectory.file("generated/libv2ray/libv2ray-$libv2rayVersion.aar")
@@ -11,26 +11,26 @@ val downloadLibV2ray = tasks.register<DownloadLibV2rayTask>("downloadLibV2ray") 
     group = "build setup"
     description = "Downloads and verifies the libv2ray.aar xray-core Android library"
     version.set(libv2rayVersion)
-    sha256.set("2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6") // bump together with libv2rayVersion
+    sha256.set("6dd2e2a0d7a07713790b96109020667594db920153c5a0e924a7dbfa166330e0") // bump together with libv2rayVersion
     outputFile.set(downloadedLibv2rayAarFile)
 }
 val libv2rayAar: Provider<RegularFile> = downloadedLibv2rayAarFile
 
 // geosite.dat: domain-based half of the direct-routing rules in XrayRoutingFactory (v2fly/domain-list-community release).
-val geositeVersion = "20261103081536"
+val geositeVersion = "20261225104325"
 val geositeStagingDir = layout.buildDirectory.dir("generated/geosite/$geositeVersion") // same cache-bust reasoning as libv2ray above
 val downloadedGeositeDatFile = geositeStagingDir.map { it.file("geosite.dat") }
 val downloadGeositeDat = tasks.register<DownloadGeositeDatTask>("downloadGeositeDat") {
     group = "build setup"
     description = "Downloads and verifies geosite.dat (v2fly/domain-list-community) for country-based direct routing"
     version.set(geositeVersion)
-    sha256.set("4c64d3eecd7231e63c66a1be33fe0cd9d4e0e942d6284ab2553e9ee242756879") // bump together with geositeVersion
+    sha256.set("34559bed1abe78fe55c7955ff2394a05475f901e4504302e216128649b650ad7") // bump together with geositeVersion
     outputFile.set(downloadedGeositeDatFile)
 }
 
 // geoip.dat: IP-based half of the same rules. Vendored at app/src/main/assets/geoip.dat instead of
 // downloaded (tools/geoip-dat/README.md says why), so this only verifies the committed file.
-val geoipDatSha256 = "c8cce77b4d57088431b4eb543b4e06c5581204a7eec4f66b5812f3295c251216"
+val geoipDatSha256 = "0e269748cb11283af67950bcdc2ac930453fb7b38e62f6c9b2c901f4341c1d57"
 val verifyGeoipDat = tasks.register<VerifyGeoipDatTask>("verifyGeoipDat") {
     group = "verification"
     description = "Verifies app/src/main/assets/geoip.dat against the pinned SHA-256"
