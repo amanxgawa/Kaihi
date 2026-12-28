@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kaihi.android.R
@@ -42,9 +41,11 @@ internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
     val dimens = MaterialTheme.dimens
 
     WizardPage(modifier = modifier) {
+        Spacer(modifier = Modifier.height(dimens.l))
+
         FastStartEmblem()
 
-        Spacer(modifier = Modifier.height(dimens.l))
+        Spacer(modifier = Modifier.height(dimens.xl))
 
         Text(
             text = stringResource(R.string.wizard_strategy_fast_start_title),
@@ -65,13 +66,13 @@ internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
 
         TechStackRow()
 
-        Spacer(modifier = Modifier.height(dimens.l))
+        Spacer(modifier = Modifier.height(dimens.l + dimens.m))
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Spacer(modifier = Modifier.height(dimens.l))
+        Spacer(modifier = Modifier.height(dimens.l + dimens.m))
 
-        Column(verticalArrangement = Arrangement.spacedBy(dimens.l)) {
+        Column(verticalArrangement = Arrangement.spacedBy(dimens.l + dimens.s)) {
             StrategyPoint(
                 icon = KaihiIcons.Outlined.Shield,
                 title = stringResource(R.string.wizard_strategy_point_https_title),
@@ -95,7 +96,7 @@ internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = KaihiIcons.Outlined.Info,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.padding(top = dimens.xs).size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
@@ -180,11 +181,11 @@ private fun StrategyPoint(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dimens.m),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(dimens.l),
     ) {
         Surface(
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.padding(top = dimens.xs).size(36.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -198,7 +199,10 @@ private fun StrategyPoint(
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(dimens.xs),
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
@@ -208,8 +212,6 @@ private fun StrategyPoint(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
