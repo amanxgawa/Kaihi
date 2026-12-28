@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kaihi.android.R
+import app.kaihi.android.core.mode.AppMode
 import app.kaihi.android.feature.wizard.impl.ui.model.WizardStep
 import app.kaihi.android.feature.wizard.impl.ui.model.rememberWizardState
 import app.kaihi.android.feature.wizard.impl.ui.mvi.ConnectionCheckState
@@ -82,7 +83,7 @@ internal fun WizardScreen(
     val wizardSteps = uiState.pages.map { page ->
         when (page) {
             WizardPage.STRATEGY -> WizardStep(title = UiText.Resource(R.string.wizard_strategy_choice)) {
-                StrategyChoicePage()
+                StrategyChoicePage(showTechStack = uiState.appMode == AppMode.ADVANCED)
             }
 
             WizardPage.SERVER_DATA -> WizardStep(title = UiText.Resource(R.string.wizard_server_data_entry)) {

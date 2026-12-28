@@ -37,7 +37,10 @@ import app.kaihi.android.platform.ui.theme.JetBrainsMono
 import app.kaihi.android.platform.ui.theme.dimens
 
 @Composable
-internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
+internal fun StrategyChoicePage(
+    showTechStack: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val dimens = MaterialTheme.dimens
 
     WizardPage(modifier = modifier) {
@@ -62,9 +65,10 @@ internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(modifier = Modifier.height(dimens.l))
-
-        TechStackRow()
+        if (showTechStack) {
+            Spacer(modifier = Modifier.height(dimens.l))
+            TechStackRow()
+        }
 
         Spacer(modifier = Modifier.height(dimens.l + dimens.m))
 

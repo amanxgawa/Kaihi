@@ -6,14 +6,14 @@
 
     <!-- Strategy Choice Page -->
     <string name="wizard_strategy_fast_start_title">Fast start</string>
-    <string name="wizard_strategy_fast_start_desc">A tunnel disguised as regular HTTPS traffic. Cover domain and keys are picked automatically.</string>
-    <string name="wizard_strategy_point_https_title">Disguised as HTTPS</string>
-    <string name="wizard_strategy_point_https_body">Looks like standard TLS 1.3 with no classic VPN signatures.</string>
-    <string name="wizard_strategy_point_clean_title">Clean server</string>
-    <string name="wizard_strategy_point_clean_body">Only the system service — no Docker, web panels, or extra open ports.</string>
+    <string name="wizard_strategy_fast_start_desc">Traffic looks like regular web browsing. Cover site and keys are set up automatically.</string>
+    <string name="wizard_strategy_point_https_title">Blends in with web traffic</string>
+    <string name="wizard_strategy_point_https_body">Looks like a regular website visit, with no typical VPN signs.</string>
+    <string name="wizard_strategy_point_clean_title">Nothing extra on the server</string>
+    <string name="wizard_strategy_point_clean_body">Installs only what\'s needed for the VPN — no control panels or extra software.</string>
     <string name="wizard_strategy_point_no_domain_title">No domain needed</string>
     <string name="wizard_strategy_point_no_domain_body">Works on Ubuntu, Debian, Fedora, Arch, and Alpine.</string>
-    <string name="wizard_strategy_future_note">More strategies will be added in future updates — for your own domain, CDN, and restrictive networks.</string>
+    <string name="wizard_strategy_future_note">More setup options will appear here in future updates — for your own domain and stricter networks.</string>
 
     <!-- Server Data Entry Page -->
     <string name="wizard_server_data_description">Enter your server\'s address and how to connect to it.</string>
@@ -34,11 +34,11 @@
     <string name="wizard_no_server_subtitle">Trusted hosting providers to get started</string>
     <string name="wizard_hosting_sheet_title">Where to rent a server</string>
     <string name="wizard_hosting_sheet_close">Close</string>
-    <string name="wizard_hosting_sheet_body">Rent any foreign VPS running Ubuntu or Debian, then copy the IP address and root password back into Kaihi.</string>
-    <string name="wizard_hosting_senko_desc">Fast European VPS servers, card and crypto payments</string>
-    <string name="wizard_hosting_waicore_desc">Reliable KVM VPS servers with a clean control panel</string>
-    <string name="wizard_hosting_takehost_desc">NVMe servers, crypto payments, and responsive support</string>
-    <string name="wizard_hosting_sheet_disclosure">These are referral links — signing up supports Kaihi at no extra cost to you. Any other VPS works too.</string>
+    <string name="wizard_hosting_sheet_body">Rent any foreign server running Ubuntu or Debian, then copy its IP address and password back into Kaihi.</string>
+    <string name="wizard_hosting_senko_desc">Fast servers in Europe, card and crypto payments</string>
+    <string name="wizard_hosting_waicore_desc">Reliable European servers with a simple dashboard</string>
+    <string name="wizard_hosting_takehost_desc">Affordable servers, crypto payments, and fast support</string>
+    <string name="wizard_hosting_sheet_disclosure">These are referral links — signing up supports Kaihi at no extra cost to you. Any other provider works too.</string>
 
     <!-- Connection check dialog -->
     <string name="wizard_connection_check_checking">Checking connection to your server…</string>

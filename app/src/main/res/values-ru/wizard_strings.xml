@@ -6,14 +6,14 @@
 
     <!-- Strategy Choice Page -->
     <string name="wizard_strategy_fast_start_title">Быстрый старт</string>
-    <string name="wizard_strategy_fast_start_desc">Туннель под видом обычного HTTPS. Сайт-прикрытие и ключи подберутся автоматически.</string>
-    <string name="wizard_strategy_point_https_title">Маскировка под HTTPS</string>
-    <string name="wizard_strategy_point_https_body">Обычный TLS 1.3 без сигнатур классических VPN.</string>
-    <string name="wizard_strategy_point_clean_title">Чистый сервер</string>
-    <string name="wizard_strategy_point_clean_body">Только системный сервис — без Docker, веб-панелей и лишних портов.</string>
+    <string name="wizard_strategy_fast_start_desc">Трафик выглядит как обычное посещение сайтов. Прикрытие и ключи настроятся автоматически.</string>
+    <string name="wizard_strategy_point_https_title">Маскируется под обычный сайт</string>
+    <string name="wizard_strategy_point_https_body">Выглядит как обычное посещение сайта, без признаков VPN.</string>
+    <string name="wizard_strategy_point_clean_title">Ничего лишнего на сервере</string>
+    <string name="wizard_strategy_point_clean_body">Ставится только нужное для VPN — без лишних программ и веб-панелей.</string>
     <string name="wizard_strategy_point_no_domain_title">Домен не нужен</string>
     <string name="wizard_strategy_point_no_domain_body">Работает на Ubuntu, Debian, Fedora, Arch и Alpine.</string>
-    <string name="wizard_strategy_future_note">В будущих обновлениях появятся и другие стратегии — под свой домен, CDN и сложные сети.</string>
+    <string name="wizard_strategy_future_note">В будущих обновлениях здесь появятся и другие способы — под свой домен и сложные сети.</string>
 
     <!-- Server Data Entry Page -->
     <string name="wizard_server_data_description">Введите адрес вашего сервера и способ подключения к нему.</string>
@@ -34,10 +34,10 @@
     <string name="wizard_no_server_subtitle">Проверенные хостинги для старта</string>
     <string name="wizard_hosting_sheet_title">Где арендовать сервер</string>
     <string name="wizard_hosting_sheet_close">Закрыть</string>
-    <string name="wizard_hosting_sheet_body">Возьмите любой зарубежный VPS на Ubuntu или Debian, затем скопируйте IP и root-пароль обратно в Kaihi.</string>
-    <string name="wizard_hosting_senko_desc">Быстрые VPS в Европе, оплата картой и криптовалютой</string>
-    <string name="wizard_hosting_waicore_desc">Стабильные KVM VPS и простой личный кабинет</string>
-    <string name="wizard_hosting_takehost_desc">NVMe-серверы, оплата криптовалютой и быстрый саппорт</string>
+    <string name="wizard_hosting_sheet_body">Арендуйте любой зарубежный сервер на Ubuntu или Debian, затем скопируйте IP-адрес и пароль обратно в Kaihi.</string>
+    <string name="wizard_hosting_senko_desc">Быстрые серверы в Европе, оплата картой и криптовалютой</string>
+    <string name="wizard_hosting_waicore_desc">Стабильные серверы в Европе и простой личный кабинет</string>
+    <string name="wizard_hosting_takehost_desc">Недорогие серверы, оплата криптовалютой и быстрый саппорт</string>
     <string name="wizard_hosting_sheet_disclosure">Ссылки партнёрские — оформление по ним поддерживает разработку Kaihi без доплат для вас. Подойдёт и любой другой хостинг.</string>
 
     <!-- Connection check dialog -->
