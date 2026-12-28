@@ -20,10 +20,12 @@ internal object ProbeTargets {
     private val TARGETS = listOf(
         ProbeTarget("cp.cloudflare.com", "https://cp.cloudflare.com/generate_204"),
         ProbeTarget("detectportal.firefox.com", "https://detectportal.firefox.com/success.txt"),
-        ProbeTarget("www.msftconnecttest.com", "https://www.msftconnecttest.com/connecttest.txt"),
+        ProbeTarget("www.gstatic.com", "https://www.gstatic.com/generate_204"),
         ProbeTarget("captive.apple.com", "https://captive.apple.com/hotspot-detect.html"),
         ProbeTarget("connectivitycheck.gstatic.com", "https://connectivitycheck.gstatic.com/generate_204"),
     )
+
+    internal fun allTargets(): List<ProbeTarget> = TARGETS
 
     /** Two distinct hosts, so a single blocked name cannot decide a probe round on its own. */
     fun secondOpinionHosts(): Pair<String, String> =

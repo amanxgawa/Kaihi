@@ -1,5 +1,6 @@
 package app.kaihi.android.feature.dashboard
 
+import androidx.lifecycle.viewModelScope
 import app.kaihi.android.core.mode.AppModeRepository
 import app.kaihi.android.core.storage.InMemoryAppStorage
 import app.kaihi.android.core.vpn.TunnelSettingsSource
@@ -14,17 +15,26 @@ import app.kaihi.android.core.vpn.XrayTrafficStats
 import app.kaihi.android.feature.dashboard.impl.domain.VpnSession
 import app.kaihi.android.core.vpn.spec.XrayFingerprint
 import app.kaihi.android.feature.dashboard.impl.ui.mvi.XrayLogsViewModel
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,6 +84,42 @@ class XrayLogsViewModelTest {
             "newest line must survive, got: ${lines.last()}",
             lines.last().endsWith("line ${MAX_LINES + 249}"),
         )
+    }
+
+    @Test
+    fun `snapshots concurrent emissions without losing the final line`() = runBlocking {
+        val uncaught = ConcurrentLinkedQueue<Throwable>()
+        val executor = Executors.newFixedThreadPool(4) { task ->
+            Thread(task).apply {
+                uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, failure ->
+                    uncaught.add(failure)
+                }
+            }
+        }
+        val ioDispatcher = executor.asCoroutineDispatcher()
+        var viewModel: XrayLogsViewModel? = null
+        try {
+            val lineCount = 100_000
+            val finalLine = "line ${lineCount - 1}"
+            val emissions = flow {
+                repeat(lineCount) { index -> emit(message("line $index")) }
+            }
+            val model = XrayLogsViewModel(session(emissions), ioDispatcher, snapshotIntervalMillis = 0L)
+            viewModel = model
+
+            val finalSnapshot = withTimeoutOrNull(5_000) {
+                model.lines.first { it.lastOrNull()?.endsWith(finalLine) == true }
+            }
+
+            assertTrue("Uncaught exceptions during snapshotting: $uncaught", uncaught.isEmpty())
+            assertTrue("The final snapshot must arrive without a collector crash", finalSnapshot != null)
+            assertEquals(MAX_LINES, model.lines.value.size)
+            assertTrue(model.lines.value.last().endsWith(finalLine))
+        } finally {
+            viewModel?.viewModelScope?.cancel()
+            ioDispatcher.close()
+            assertTrue("Log executor must terminate", executor.awaitTermination(5, TimeUnit.SECONDS))
+        }
     }
 
     private fun message(text: String) = XrayLogMessage(message = text, timestampMillis = 0L)
