@@ -1,11 +1,7 @@
 package app.kaihi.android.core.vpn.internal
 
-import app.kaihi.android.core.vpn.ProbeTargets
 import app.kaihi.android.core.vpn.SocksEndpoint
 import app.kaihi.android.platform.di.IoDispatcher
-import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Socket
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -19,9 +15,16 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @Singleton
-internal class XrayHealthWatchdog @Inject constructor(
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+internal class XrayHealthWatchdog internal constructor(
+    private val ioDispatcher: CoroutineDispatcher,
+    private val probeRound: suspend (SocksEndpoint) -> Boolean,
 ) {
+    @Inject
+    constructor(
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        tunnelProbe: SocksTunnelProbe,
+    ) : this(ioDispatcher, tunnelProbe::probe)
+
     private var job: Job? = null
 
     fun start(scope: CoroutineScope, socksEndpoint: SocksEndpoint, onDegraded: suspend () -> Unit) {
@@ -50,33 +53,9 @@ internal class XrayHealthWatchdog @Inject constructor(
         job = null
     }
 
-    /**
-     * A round fails only when two different hosts both fail. One blocked name is routine on the
-     * networks this app exists for and does not mean a dead tunnel; treating it as one meant a
-     * forced reconnect every thirty seconds, forever.
-     */
-    private fun probeRound(socksEndpoint: SocksEndpoint): Boolean {
-        val (first, second) = ProbeTargets.secondOpinionHosts()
-        return probe(socksEndpoint, first) || probe(socksEndpoint, second)
-    }
-
-    private fun probe(socksEndpoint: SocksEndpoint, host: String): Boolean = try {
-        Socket().use { socket ->
-            socket.soTimeout = PROBE_TIMEOUT_MS.toInt()
-            socket.connect(InetSocketAddress(socksEndpoint.host, socksEndpoint.port), PROBE_TIMEOUT_MS.toInt())
-            Socks5Client.connect(socket, socksEndpoint.username, socksEndpoint.password, host, ProbeTargets.PORT)
-        }
-        true
-    } catch (error: IOException) {
-        false
-    } catch (error: IllegalStateException) {
-        false
-    }
-
     private companion object {
         const val PROBE_INTERVAL_MS = 15_000L
         const val PROBE_JITTER_MS = 5_000L
-        const val PROBE_TIMEOUT_MS = 6_000L
         const val CONSECUTIVE_FAILURES_THRESHOLD = 2
     }
 }

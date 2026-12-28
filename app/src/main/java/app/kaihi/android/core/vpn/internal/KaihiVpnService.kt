@@ -8,12 +8,18 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import app.kaihi.android.R
+import app.kaihi.android.core.vpn.SocksEndpoint
 import app.kaihi.android.core.vpn.XrayJson
 import app.kaihi.android.core.vpn.XrayRuntimeConfig
 import app.kaihi.android.platform.di.IoDispatcher
@@ -23,14 +29,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.coroutines.coroutineContext
 
@@ -57,12 +64,18 @@ internal class KaihiVpnService : VpnService() {
     internal lateinit var ioDispatcher: CoroutineDispatcher
 
     private val lifecycleMutex = Mutex()
+    private val recoveryCoordinator = TunnelRecoveryCoordinator()
     private var tunInterface: ParcelFileDescriptor? = null
+    private var restartPendingIntent: PendingIntent? = null
     private lateinit var scope: CoroutineScope
 
+    @Volatile
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val isStarting = AtomicBoolean(false)
     @Volatile
     private var startJob: Job? = null
+    @Volatile
+    private var recoveryJob: Job? = null
     @Volatile
     private var lastConfig: XrayRuntimeConfig? = null
 
@@ -118,6 +131,11 @@ internal class KaihiVpnService : VpnService() {
 
     override fun onDestroy() {
         Timber.i("onDestroy")
+        lastConfig = null
+        startJob?.cancel()
+        recoveryJob?.cancel()
+        unregisterNetworkCallback()
+        recoveryCoordinator.reset()
         scope.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
@@ -128,60 +146,8 @@ internal class KaihiVpnService : VpnService() {
         startJob = scope.launch {
             try {
                 lifecycleMutex.withLock {
-                    healthWatchdog.stop()
-                    teardown()
-                    telemetry.stopping()
-                    telemetry.starting()
-                    var coreStarted = false
-                    var establishedTun: ParcelFileDescriptor? = null
-                    var hevStartAttempted = false
-                    try {
-                        val sessionFingerprint = if (config.fingerprintCandidates.isNotEmpty()) {
-                            FingerprintSelector(
-                                startCore = { json -> runtime.start(config.copy(rawJson = json), telemetry) },
-                                stopCore = { runtime.stop() },
-                                probe = { tunnelProbe.probe(config.socksEndpoint) },
-                            ).select(config.fingerprintCandidates).fingerprint.wireValue.also {
-                                coreStarted = true
-                            }
-                        } else {
-                            runtime.start(config, telemetry)
-                            coreStarted = true
-                            config.fingerprint?.wireValue
-                        }
-                        val openedTun = establishTun(config.ipv6Enabled, config.excludedPackages)
-                        establishedTun = openedTun
-                        hevStartAttempted = true
-                        hevSocks5Tunnel.start(openedTun, config.socksEndpoint, config.ipv6Enabled)
-                        tunInterface = openedTun
-                        telemetry.running(
-                            config.statusIntervalMillis,
-                            config.serverId,
-                            config.settingsKey,
-                            sessionFingerprint,
-                        )
-                        healthWatchdog.start(scope, config.socksEndpoint, ::onHealthDegraded)
-                        Timber.i("VPN started")
-                    } catch (error: Throwable) {
-                        try {
-                            withContext(NonCancellable) {
-                                try {
-                                    if (hevStartAttempted) hevSocks5Tunnel.stop()
-                                } finally {
-                                    try {
-                                        establishedTun?.close()
-                                    } finally {
-                                        if (tunInterface === establishedTun) tunInterface = null
-                                        if (coreStarted) runtime.stop()
-                                    }
-                                }
-                            }
-                        } catch (cleanupError: Throwable) {
-                            if (cleanupError is CancellationException) throw cleanupError
-                            Timber.e(cleanupError, "VPN startup cleanup failed")
-                        }
-                        throw error
-                    }
+                    if (lastConfig == null) return@withLock
+                    startTunnelLocked(config, waitForXrayStop = true)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -198,22 +164,193 @@ internal class KaihiVpnService : VpnService() {
         }
     }
 
-    private suspend fun onHealthDegraded() {
-        Timber.w("onHealthDegraded: tunnel silently stuck, forcing a full reconnect")
-        telemetry.degraded()
-        // This process is about to be killed and cannot restart itself, so the restart is handed
-        // to AlarmManager, which outlives it.
-        lastConfig?.let(::scheduleRestart)
-        stopVpnAndRestartProcess()
+    private suspend fun startTunnelLocked(config: XrayRuntimeConfig, waitForXrayStop: Boolean) {
+        healthWatchdog.stop()
+        unregisterNetworkCallback()
+        recoveryCoordinator.reset()
+        teardown(waitForXrayStop)
+        telemetry.stopping()
+        telemetry.starting()
+        var coreStarted = false
+        var establishedTun: ParcelFileDescriptor? = null
+        var hevStartAttempted = false
+        try {
+            val sessionFingerprint = if (config.fingerprintCandidates.isNotEmpty()) {
+                FingerprintSelector(
+                    startCore = { json -> runtime.start(config.copy(rawJson = json), telemetry) },
+                    stopCore = { runtime.stop() },
+                    probe = { tunnelProbe.probe(config.socksEndpoint) },
+                ).select(config.fingerprintCandidates).fingerprint.wireValue.also {
+                    coreStarted = true
+                }
+            } else {
+                runtime.start(config, telemetry)
+                coreStarted = true
+                config.fingerprint?.wireValue
+            }
+            val openedTun = establishTun(config.ipv6Enabled, config.excludedPackages)
+            establishedTun = openedTun
+            hevStartAttempted = true
+            hevSocks5Tunnel.start(openedTun, config.socksEndpoint, config.ipv6Enabled)
+            tunInterface = openedTun
+            coroutineContext.ensureActive()
+            telemetry.running(
+                config.statusIntervalMillis,
+                config.serverId,
+                config.settingsKey,
+                sessionFingerprint,
+            )
+            registerNetworkCallback(config.socksEndpoint)
+            healthWatchdog.start(scope, config.socksEndpoint, ::onHealthDegraded)
+            Timber.i("VPN started")
+        } catch (error: Throwable) {
+            try {
+                withContext(NonCancellable) {
+                    healthWatchdog.stop()
+                    unregisterNetworkCallback()
+                    recoveryCoordinator.reset()
+                    try {
+                        if (hevStartAttempted) hevSocks5Tunnel.stop()
+                    } finally {
+                        try {
+                            establishedTun?.close()
+                        } finally {
+                            if (tunInterface === establishedTun) tunInterface = null
+                            if (coreStarted) {
+                                if (waitForXrayStop) runtime.stop() else runtime.stopWithoutWaiting()
+                            }
+                        }
+                    }
+                }
+            } catch (cleanupError: Throwable) {
+                if (cleanupError is CancellationException) throw cleanupError
+                Timber.e(cleanupError, "VPN startup cleanup failed")
+            }
+            throw error
+        }
     }
 
+    private suspend fun onHealthDegraded() {
+        // A sibling of the watchdog/debounce job: restarting the tunnel cancels both of those.
+        scope.launch {
+            try {
+                recoveryCoordinator.recover(
+                    softReconnect = softReconnect@{
+                        // Only the admitted recovery owns this handle, never a coalesced trigger.
+                        recoveryJob = coroutineContext[Job]
+                        val config = lastConfig ?: return@softReconnect
+                        lifecycleMutex.withLock {
+                            if (lastConfig == null) return@withLock
+                            Timber.w("onHealthDegraded: attempting an in-process reconnect")
+                            startTunnelLocked(config, waitForXrayStop = false)
+                        }
+                    },
+                    hardRestart = {
+                        coroutineContext.ensureActive()
+                        if (lastConfig != null) {
+                            telemetry.degraded()
+                            lastConfig?.let(::scheduleRestart)
+                            stopVpnAndRestartProcess()
+                        }
+                    },
+                )
+            } finally {
+                if (recoveryJob === coroutineContext[Job]) recoveryJob = null
+            }
+        }
+    }
+
+    @Synchronized
+    private fun registerNetworkCallback(socksEndpoint: SocksEndpoint) {
+        unregisterNetworkCallback()
+        if (lastConfig == null) return
+        val connectivityManager = getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                synchronized(this@KaihiVpnService) {
+                    if (networkCallback !== this || lastConfig == null) return
+                    val capabilities = connectivityManager.getNetworkCapabilities(network)
+                    if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) != true) return
+                    val preferred = bestUnderlyingNetwork(connectivityManager) ?: network
+                    setUnderlyingNetworks(arrayOf(preferred))
+                    recoveryCoordinator.onNetworkAvailable(
+                        scope,
+                        preferred.networkHandle,
+                        probe = { tunnelProbe.probe(socksEndpoint) },
+                        onUnhealthy = ::onHealthDegraded,
+                    )
+                }
+            }
+
+            override fun onLost(network: Network) {
+                synchronized(this@KaihiVpnService) {
+                    if (networkCallback !== this || lastConfig == null) return
+                    val remaining = bestUnderlyingNetwork(connectivityManager, excluding = network)
+                    setUnderlyingNetworks(remaining?.let { arrayOf(it) })
+                    if (remaining != null) {
+                        recoveryCoordinator.onNetworkAvailable(
+                            scope,
+                            remaining.networkHandle,
+                            probe = { tunnelProbe.probe(socksEndpoint) },
+                            onUnhealthy = ::onHealthDegraded,
+                        )
+                    }
+                }
+            }
+        }
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        networkCallback = callback
+        runCatching { connectivityManager.registerNetworkCallback(request, callback) }
+            .onFailure { error ->
+                networkCallback = null
+                Timber.w(error, "Non-VPN network callback unavailable")
+            }
+    }
+
+    // Include live networks whose onAvailable callback may still be queued.
+    @Suppress("DEPRECATION")
+    private fun bestUnderlyingNetwork(
+        connectivityManager: ConnectivityManager,
+        excluding: Network? = null,
+    ): Network? = connectivityManager.allNetworks
+        .asSequence()
+        .filterNot { it == excluding }
+        .mapNotNull { candidate ->
+            connectivityManager.getNetworkCapabilities(candidate)?.let { candidate to it }
+        }
+        .filter { (_, capabilities) ->
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        }
+        .maxWithOrNull(
+            compareBy<Pair<Network, NetworkCapabilities>>(
+                { it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) },
+                { it.second.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) },
+                { it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) },
+            ),
+        )?.first
+
+    @Synchronized
+    private fun unregisterNetworkCallback() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        val connectivityManager = getSystemService(ConnectivityManager::class.java)
+        runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+
+    @Synchronized
     private fun scheduleRestart(config: XrayRuntimeConfig) {
-        val pendingIntent = PendingIntent.getService(
+        if (lastConfig == null) return
+        val pendingIntent = PendingIntent.getForegroundService(
             this,
             RESTART_REQUEST_CODE,
             startIntent(this, config),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        restartPendingIntent = pendingIntent
         getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
             SystemClock.elapsedRealtime() + RESTART_DELAY_MS,
@@ -225,10 +362,17 @@ internal class KaihiVpnService : VpnService() {
     // bound from the main process, and killing a process out from under an active bind reads to
     // Android as a crash, earning an escalating restart backoff. Waiting out that backoff before
     // the UI could rebind is what made disconnects look like they took minutes.
+    @Synchronized
     private fun stopVpn() {
+        lastConfig = null
+        restartPendingIntent?.cancel()
+        restartPendingIntent = null
         startJob?.cancel()
+        recoveryJob?.cancel()
         scope.launch {
             lifecycleMutex.withLock {
+                unregisterNetworkCallback()
+                recoveryCoordinator.reset()
                 healthWatchdog.stop()
                 teardown(waitForXrayStop = false)
                 telemetry.stopping()
@@ -245,6 +389,9 @@ internal class KaihiVpnService : VpnService() {
         startJob?.cancel()
         scope.launch {
             lifecycleMutex.withLock {
+                if (lastConfig == null) return@withLock
+                unregisterNetworkCallback()
+                recoveryCoordinator.reset()
                 healthWatchdog.stop()
                 teardown(waitForXrayStop = false)
                 telemetry.stopping()
@@ -265,6 +412,9 @@ internal class KaihiVpnService : VpnService() {
         excludedPackages: List<String>,
     ): ParcelFileDescriptor = checkNotNull(
         Builder()
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setMetered(false)
+            }
             .addAddress(VpnTunnelDefaults.VPN_ADDRESS, VpnTunnelDefaults.VPN_PREFIX_LENGTH)
             .addRoute("0.0.0.0", 0)
             // By default there is no IPv6 address or route, so apps go straight to IPv4 instead
@@ -295,9 +445,8 @@ internal class KaihiVpnService : VpnService() {
             .establish()
     ) { "Android rejected VPN interface establishment." }
 
-    // waitForXrayStop=false only on the disconnect path: stopLoop() can hang for minutes, and the
-    // killProcess() right after frees the native state either way. startVpn's pre-flight teardown
-    // keeps the process alive, so there the old instance really has to be gone first.
+    // Disconnect and soft recovery cannot wait on a wedged stopLoop(). A later runtime.start()
+    // waits only briefly for that detached stop, then reports any remaining inbound-port conflict.
     private suspend fun teardown(waitForXrayStop: Boolean = true) {
         hevSocks5Tunnel.stop()
         if (waitForXrayStop) runtime.stop() else runtime.stopWithoutWaiting()

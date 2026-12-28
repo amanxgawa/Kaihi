@@ -285,7 +285,7 @@ object XrayClientConfigFactory {
             xmuxMaxConcurrency = if (profile.muxEnabled) {
                 profile.muxConcurrency.coerceIn(MIN_MUX_CONCURRENCY, MAX_MUX_CONCURRENCY)
             } else {
-                MIN_MUX_CONCURRENCY
+                null
             },
             fragmentEnabled = profile.fragmentEnabled,
         ),
