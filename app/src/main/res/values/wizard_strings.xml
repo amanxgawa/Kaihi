@@ -5,16 +5,15 @@
     <string name="wizard_step_deployment">Deployment</string>
 
     <!-- Strategy Choice Page -->
-    <string name="wizard_strategy_description">Choose how to set it up. You can redeploy with a different option any time.</string>
-
     <string name="wizard_strategy_fast_start_title">Fast start</string>
-    <string name="wizard_strategy_fast_start_desc">You bring the server. Everything else is set up for you.</string>
-
-    <!-- Tags -->
-    <string name="wizard_tag_recommended">Recommended</string>
-
-    <!-- What each option needs from you, in place of an invented time and difficulty. -->
-    <string name="wizard_requirement_fast_start">A server you have root SSH access to</string>
+    <string name="wizard_strategy_fast_start_desc">A tunnel disguised as regular HTTPS traffic. Cover domain and keys are picked automatically.</string>
+    <string name="wizard_strategy_point_https_title">Disguised as HTTPS</string>
+    <string name="wizard_strategy_point_https_body">Looks like standard TLS 1.3 with no classic VPN signatures.</string>
+    <string name="wizard_strategy_point_clean_title">Clean server</string>
+    <string name="wizard_strategy_point_clean_body">Only the system service — no Docker, web panels, or extra open ports.</string>
+    <string name="wizard_strategy_point_no_domain_title">No domain needed</string>
+    <string name="wizard_strategy_point_no_domain_body">Works on Ubuntu, Debian, Fedora, Arch, and Alpine.</string>
+    <string name="wizard_strategy_future_note">More strategies will be added in future updates — for your own domain, CDN, and restrictive networks.</string>
 
     <!-- Server Data Entry Page -->
     <string name="wizard_server_data_description">Enter your server\'s address and how to connect to it.</string>
@@ -29,6 +28,17 @@
     <string name="wizard_server_data_entry">Server details</string>
     <string name="wizard_server_data_fingerprint">SSH host key fingerprint (optional; you\'ll confirm it on first connect)</string>
     <string name="wizard_server_data_short_password_hint">Short passwords are easier to guess. 12 characters or more is safer.</string>
+
+    <!-- Hosting recommendations -->
+    <string name="wizard_no_server_title">I don\'t have a server yet</string>
+    <string name="wizard_no_server_subtitle">Trusted hosting providers to get started</string>
+    <string name="wizard_hosting_sheet_title">Where to rent a server</string>
+    <string name="wizard_hosting_sheet_close">Close</string>
+    <string name="wizard_hosting_sheet_body">Rent any foreign VPS running Ubuntu or Debian, then copy the IP address and root password back into Kaihi.</string>
+    <string name="wizard_hosting_senko_desc">Fast European VPS servers, card and crypto payments</string>
+    <string name="wizard_hosting_waicore_desc">Reliable KVM VPS servers with a clean control panel</string>
+    <string name="wizard_hosting_takehost_desc">NVMe servers, crypto payments, and responsive support</string>
+    <string name="wizard_hosting_sheet_disclosure">These are referral links — signing up supports Kaihi at no extra cost to you. Any other VPS works too.</string>
 
     <!-- Connection check dialog -->
     <string name="wizard_connection_check_checking">Checking connection to your server…</string>

@@ -5,6 +5,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -22,6 +25,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -38,8 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import app.kaihi.android.R
 import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract.ServerAuthMethod
+import app.kaihi.android.feature.wizard.impl.ui.screen.components.HostingRecommendationsSheet
 import app.kaihi.android.feature.wizard.impl.ui.screen.components.WizardPage
 import app.kaihi.android.platform.ui.components.KaihiTextField
 import app.kaihi.android.platform.ui.icons.KaihiIcons
@@ -70,6 +76,7 @@ internal fun ServerDataEntryPage(
 ) {
     val dimens = MaterialTheme.dimens
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
+    var isHostingSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     WizardPage(modifier = modifier) {
         Text(
@@ -77,6 +84,44 @@ internal fun ServerDataEntryPage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        Spacer(modifier = Modifier.height(dimens.l))
+
+        Surface(
+            onClick = { isHostingSheetOpen = true },
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.padding(dimens.l),
+                horizontalArrangement = Arrangement.spacedBy(dimens.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(dimens.s),
+                ) {
+                    Text(
+                        text = stringResource(R.string.wizard_no_server_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.wizard_no_server_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = KaihiIcons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(dimens.l))
 
@@ -193,6 +238,10 @@ internal fun ServerDataEntryPage(
         ) {
             Text(stringResource(R.string.wizard_server_data_advanced_settings))
         }
+    }
+
+    if (isHostingSheetOpen) {
+        HostingRecommendationsSheet(onDismiss = { isHostingSheetOpen = false })
     }
 
     if (isAdvancedSheetOpen) {

@@ -1,7 +1,9 @@
 package app.kaihi.android.feature.wizard.impl.ui.screen.pages
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,242 +13,204 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kaihi.android.R
-import app.kaihi.android.feature.wizard.impl.ui.mvi.WizardContract.SetupStrategy
 import app.kaihi.android.feature.wizard.impl.ui.screen.components.WizardPage
-import app.kaihi.android.platform.ui.components.StatusBadge
 import app.kaihi.android.platform.ui.icons.KaihiIcons
+import app.kaihi.android.platform.ui.theme.JetBrainsMono
 import app.kaihi.android.platform.ui.theme.dimens
-import app.kaihi.android.platform.ui.util.UiText
-import app.kaihi.android.platform.ui.util.asString
-import app.kaihi.android.platform.ui.util.dashedBorder
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 
 @Composable
-internal fun StrategyChoicePage(
-    selectedStrategy: SetupStrategy?,
-    onStrategySelected: (SetupStrategy) -> Unit,
-    isAdvancedMode: Boolean,
-    modifier: Modifier = Modifier
-) {
+internal fun StrategyChoicePage(modifier: Modifier = Modifier) {
     val dimens = MaterialTheme.dimens
 
     WizardPage(modifier = modifier) {
+        FastStartEmblem()
+
+        Spacer(modifier = Modifier.height(dimens.l))
+
         Text(
-            text = stringResource(R.string.wizard_strategy_description),
+            text = stringResource(R.string.wizard_strategy_fast_start_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Spacer(modifier = Modifier.height(dimens.m))
+
+        Text(
+            text = stringResource(R.string.wizard_strategy_fast_start_desc),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Spacer(modifier = Modifier.height(dimens.l))
 
-        StrategyCard(
-            title = UiText.Resource(R.string.wizard_strategy_fast_start_title),
-            description = UiText.Resource(R.string.wizard_strategy_fast_start_desc),
-            icon = KaihiIcons.Outlined.RocketLaunch,
-            requirement = UiText.Resource(R.string.wizard_requirement_fast_start),
-            badgeText = UiText.Resource(R.string.wizard_tag_recommended),
-            techStack = persistentListOf(
-                UiText.Raw("xray-core"),
-                UiText.Raw("vless"),
-                UiText.Raw("xhttp"),
-                UiText.Raw("reality")
-            ),
-            isSelected = selectedStrategy == SetupStrategy.FAST_START,
-            onClick = { onStrategySelected(SetupStrategy.FAST_START) },
-            enabled = true,
-            showTechStack = isAdvancedMode,
-        )
-    }
-}
+        TechStackRow()
 
-@Composable
-internal fun StrategyCard(
-    title: UiText,
-    description: UiText,
-    icon: ImageVector,
-    requirement: UiText,
-    techStack: ImmutableList<UiText>,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    badgeText: UiText? = null,
-    showTechStack: Boolean = false,
-) {
-    val dimens = MaterialTheme.dimens
-    val shape = CardDefaults.shape
+        Spacer(modifier = Modifier.height(dimens.l))
 
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-    val solidBorder = if (enabled && isSelected) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-    } else null
+        Spacer(modifier = Modifier.height(dimens.l))
 
-    val dashedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-
-    val cardModifier = modifier
-        .fillMaxWidth()
-        .then(
-            if (!enabled) {
-                Modifier.dashedBorder(color = dashedColor, shape = shape)
-            } else Modifier
-        )
-        .alpha(if (enabled) 1f else 0.5f)
-
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        shape = shape,
-        modifier = cardModifier,
-        border = solidBorder,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, disabledElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(dimens.l)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(dimens.m)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(dimens.xl)
-                    )
-
-                    Text(
-                        text = title.asString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                if (badgeText != null) {
-                    StatusBadge(
-                        text = badgeText,
-                        containerColor = if (enabled) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        contentColor = if (enabled) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(dimens.s))
-
-            Text(
-                text = description.asString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(verticalArrangement = Arrangement.spacedBy(dimens.l)) {
+            StrategyPoint(
+                icon = KaihiIcons.Outlined.Shield,
+                title = stringResource(R.string.wizard_strategy_point_https_title),
+                subtitle = stringResource(R.string.wizard_strategy_point_https_body),
             )
+            StrategyPoint(
+                icon = KaihiIcons.Outlined.Dns,
+                title = stringResource(R.string.wizard_strategy_point_clean_title),
+                subtitle = stringResource(R.string.wizard_strategy_point_clean_body),
+            )
+            StrategyPoint(
+                icon = KaihiIcons.Outlined.Cable,
+                title = stringResource(R.string.wizard_strategy_point_no_domain_title),
+                subtitle = stringResource(R.string.wizard_strategy_point_no_domain_body),
+            )
+        }
 
-            Spacer(modifier = Modifier.height(dimens.m))
+        Spacer(modifier = Modifier.height(dimens.xl))
 
-            StrategyRequirement(requirement = requirement)
-
-            if (showTechStack) {
-                Spacer(modifier = Modifier.height(dimens.m))
-                TechStackRow(techStack = techStack)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(dimens.m)) {
+            Icon(
+                imageVector = KaihiIcons.Outlined.Info,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.wizard_strategy_future_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-internal fun StrategyRequirement(
-    requirement: UiText,
-    modifier: Modifier = Modifier
-) {
-    val dimens = MaterialTheme.dimens
+private fun FastStartEmblem() {
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    val surface = MaterialTheme.colorScheme.surfaceContainerLow
 
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dimens.s)
-    ) {
+    Box(modifier = Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val strokeWidth = 1.dp.toPx()
+            drawCircle(
+                color = outline,
+                radius = size.minDimension / 2 - strokeWidth / 2,
+                style = Stroke(
+                    width = strokeWidth,
+                    pathEffect = PathEffect.dashPathEffect(
+                        floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
+                    ),
+                ),
+            )
+            val innerRadius = 56.dp.toPx() / 2 - strokeWidth / 2
+            drawCircle(color = surface, radius = innerRadius)
+            drawCircle(
+                color = outline,
+                radius = innerRadius,
+                style = Stroke(width = strokeWidth),
+            )
+        }
         Icon(
-            imageVector = KaihiIcons.Outlined.Dns,
+            imageVector = KaihiIcons.Outlined.RocketLaunch,
             contentDescription = null,
-            modifier = Modifier.size(dimens.l),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = requirement.asString(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.size(30.dp),
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TechStackRow(
-    techStack: ImmutableList<UiText>,
-    modifier: Modifier = Modifier,
-) {
+private fun TechStackRow() {
     val dimens = MaterialTheme.dimens
 
     FlowRow(
-        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(dimens.m),
-        verticalArrangement = Arrangement.spacedBy(dimens.xs)
+        verticalArrangement = Arrangement.spacedBy(dimens.m),
     ) {
-        techStack.forEach { tech ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimens.xs)
+        listOf("xray-core", "vless", "xhttp", "reality").forEach { tech ->
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Icon(
-                    imageVector = KaihiIcons.Outlined.Cable,
-                    contentDescription = null,
-                    modifier = Modifier.size(dimens.m),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Text(
-                    text = tech.asString(),
+                    text = tech,
+                    modifier = Modifier.padding(horizontal = dimens.m, vertical = dimens.s),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontFamily = JetBrainsMono,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun StrategyPoint(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+) {
+    val dimens = MaterialTheme.dimens
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dimens.m),
+    ) {
+        Surface(
+            modifier = Modifier.size(36.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
