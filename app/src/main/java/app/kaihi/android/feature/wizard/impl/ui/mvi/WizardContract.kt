@@ -13,12 +13,7 @@ object WizardContract {
     enum class WizardPage { STRATEGY, SERVER_DATA, CONFIRMATION, DEPLOYMENT }
 
     fun pagesFor(mode: AppMode): List<WizardPage> = when (mode) {
-        AppMode.NORMAL -> listOf(
-            WizardPage.SERVER_DATA,
-            WizardPage.CONFIRMATION,
-            WizardPage.DEPLOYMENT,
-        )
-
+        AppMode.NORMAL,
         AppMode.ADVANCED -> WizardPage.entries.toList()
     }
 
